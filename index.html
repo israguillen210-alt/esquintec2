@@ -118,6 +118,10 @@
           </div>
           <div class="flex gap-2 overflow-x-auto no-scrollbar pb-1" id="filtros-cat-inventario"></div>
         </div>
+        <!-- Subfiltros de marcas cuando se selecciona Fundas -->
+        <div id="subfiltros-marca-fundas" class="hidden pt-2 border-t border-slate-100 flex items-center gap-2 overflow-x-auto no-scrollbar"></div>
+        <!-- Subfiltros de modelos cuando se selecciona una Marca específica -->
+        <div id="subfiltros-modelo-fundas" class="hidden pt-2 border-t border-slate-100 flex items-center gap-2 overflow-x-auto no-scrollbar"></div>
       </div>
       <div id="grid-inventario" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
     </section>
@@ -249,7 +253,7 @@
         </div>
         <div>
           <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Categoría *</label>
-          <select id="prod-categoria" class="w-full p-3 bg-slate-50 border border-slate-300 rounded-xl text-sm">
+          <select id="prod-categoria" onchange="toggleCampoMarcaFunda()" class="w-full p-3 bg-slate-50 border border-slate-300 rounded-xl text-sm">
             <option value="Micas">Micas</option>
             <option value="Fundas">Fundas</option>
             <option value="Audífonos">Audífonos</option>
@@ -262,6 +266,10 @@
             <option value="Celulares">Celulares</option>
             <option value="Otros">Otros</option>
           </select>
+        </div>
+        <div id="grupo-prod-marca" class="hidden">
+          <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Marca de Funda *</label>
+          <select id="prod-marca" class="w-full p-3 bg-slate-50 border border-slate-300 rounded-xl text-sm font-semibold"></select>
         </div>
         <div class="grid grid-cols-2 gap-3">
           <div>
@@ -278,6 +286,50 @@
           <button type="submit" class="flex-1 py-3 bg-slate-900 text-white font-bold text-sm rounded-xl">Guardar</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- Modal Gestionar Marcas de Fundas (Protegido con contraseña) -->
+  <div id="modal-marcas-fundas" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-sm rounded-2xl shadow-xl border border-slate-200 p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="font-bold text-slate-900 text-base flex items-center gap-2"><i data-lucide="tags" class="w-5 h-5 text-blue-600"></i> Gestionar Marcas</h3>
+        <button onclick="cerrarModal('modal-marcas-fundas')" class="text-slate-400 hover:text-slate-700"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form id="form-pass-marcas" onsubmit="verificarPassMarcas(event)" class="space-y-3">
+        <p class="text-xs text-slate-500">Ingresa la contraseña para agregar o quitar marcas de fundas.</p>
+        <input type="password" id="input-pass-marcas" required placeholder="Contraseña..." class="w-full p-3 bg-slate-50 border border-slate-300 rounded-xl text-sm font-bold text-center tracking-widest">
+        <button type="submit" class="w-full py-3 bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm rounded-xl">Desbloquear</button>
+      </form>
+      <div id="panel-marcas-desbloqueado" class="hidden space-y-3">
+        <form onsubmit="agregarMarcaFunda(event)" class="flex gap-2">
+          <input type="text" id="input-nueva-marca" required class="flex-1 px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-semibold">
+          <button type="submit" class="px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl shrink-0">+ Marca</button>
+        </form>
+        <div id="lista-gestion-marcas" class="space-y-1.5 max-h-56 overflow-y-auto pr-1"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Gestionar Modelos de una Marca (Independiente y protegido con contraseña) -->
+  <div id="modal-modelos-funda" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-sm rounded-2xl shadow-xl border border-slate-200 p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="font-bold text-slate-900 text-base flex items-center gap-2"><i data-lucide="smartphone" class="w-5 h-5 text-amber-500"></i> Modelos de <span id="titulo-marca-modelos" class="text-blue-600">iPhone</span></h3>
+        <button onclick="cerrarModal('modal-modelos-funda')" class="text-slate-400 hover:text-slate-700"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form id="form-pass-modelos" onsubmit="verificarPassModelos(event)" class="space-y-3">
+        <p class="text-xs text-slate-500">Ingresa la contraseña para agregar o quitar modelos de <strong id="texto-pass-marca">esta marca</strong>.</p>
+        <input type="password" id="input-pass-modelos" required placeholder="Contraseña..." class="w-full p-3 bg-slate-50 border border-slate-300 rounded-xl text-sm font-bold text-center tracking-widest">
+        <button type="submit" class="w-full py-3 bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm rounded-xl">Desbloquear</button>
+      </form>
+      <div id="panel-modelos-desbloqueado" class="hidden space-y-3">
+        <form onsubmit="agregarModeloFunda(event)" class="flex gap-2">
+          <input type="text" id="input-nuevo-modelo" required class="flex-1 px-3 py-2.5 bg-amber-50/50 border border-amber-200 rounded-xl text-xs font-semibold">
+          <button type="submit" class="px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl shrink-0">+ Modelo</button>
+        </form>
+        <div id="lista-gestion-modelos" class="space-y-1.5 max-h-56 overflow-y-auto pr-1"></div>
+      </div>
     </div>
   </div>
 
@@ -436,31 +488,31 @@
       <div class="p-5 overflow-y-auto space-y-4">
         <div class="bg-gradient-to-r from-slate-900 to-slate-800 text-white p-4 rounded-2xl flex items-center justify-between">
           <div>
-            <span class="text-[11px] font-bold uppercase text-blue-400">Total del Día</span>
-            <p id="corte-gran-total" class="text-3xl font-extrabold text-white mt-0.5">$0.00</p>
+            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Gran Total del Día</span>
+            <p id="corte-gran-total" class="text-3xl font-extrabold text-amber-400 mt-0.5">$0.00</p>
           </div>
           <div class="text-right">
-            <span class="text-[11px] font-bold uppercase text-slate-400">Cantidad Total</span>
-            <p id="corte-cantidad-total" class="text-2xl font-extrabold text-amber-400 mt-0.5">0</p>
-            <span class="text-[11px] text-slate-400">artículos / movs.</span>
+            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Operaciones</span>
+            <p id="corte-cantidad-total" class="text-2xl font-extrabold text-white mt-0.5">0</p>
           </div>
         </div>
         <div class="grid grid-cols-2 gap-3">
-          <div class="bg-blue-50/80 border border-blue-200 p-3.5 rounded-xl">
-            <span class="text-[11px] font-bold uppercase text-blue-800">Ventas de Tienda</span>
+          <div class="bg-blue-50/70 p-3.5 rounded-2xl border border-blue-200">
+            <span class="text-[11px] font-bold uppercase text-blue-800">Tienda</span>
             <p id="corte-total-tienda" class="text-xl font-extrabold text-slate-900 mt-0.5">$0.00</p>
-            <p id="corte-piezas-tienda" class="text-xs text-blue-700 font-semibold mt-0.5">0 piezas</p>
+            <p id="corte-piezas-tienda" class="text-xs text-slate-500 mt-0.5">0 piezas</p>
           </div>
-          <div class="bg-amber-50/80 border border-amber-200 p-3.5 rounded-xl">
-            <span class="text-[11px] font-bold uppercase text-amber-800">Patines Hoy</span>
+          <div class="bg-amber-50/70 p-3.5 rounded-2xl border border-amber-200">
+            <span class="text-[11px] font-bold uppercase text-amber-800">Patines</span>
             <p id="corte-total-patines" class="text-xl font-extrabold text-slate-900 mt-0.5">$0.00</p>
-            <p id="corte-movs-patines" class="text-xs text-amber-700 font-semibold mt-0.5">0 movimientos</p>
+            <p id="corte-movs-patines" class="text-xs text-slate-500 mt-0.5">0 movimientos</p>
           </div>
         </div>
         <div class="space-y-2">
-          <h4 class="text-xs font-bold uppercase text-slate-500">Detalle de lo vendido hoy</h4>
-          <div id="corte-lista-detalle" class="space-y-2 max-h-56 overflow-y-auto pr-1"></div>
+          <span class="text-xs font-bold uppercase text-slate-500">Detalle de movimientos de hoy</span>
+          <div id="corte-lista-detalle" class="space-y-1.5 max-h-52 overflow-y-auto pr-1"></div>
         </div>
+        <button onclick="cerrarModal('modal-corte-dia')" class="w-full py-3 bg-slate-900 text-white font-bold text-sm rounded-xl">Cerrar Corte</button>
       </div>
     </div>
   </div>
@@ -532,12 +584,18 @@
     let patines = [];
     let carrito = [];
     let filtroCatInventario = 'Todas';
+    let filtroMarcaFunda = 'Todas';
+    let filtroModeloFunda = 'Todos';
     let tipoAjusteActual = 'sumar';
-    let vistaPatinActual = 'Apartados';
-    let filtroTamanoPatin = 'Todos';
+    const MARCAS_FUNDAS_DEFAULT = ['iPhone', 'Motorola', 'Samsung', 'ZTE', 'Oppo', 'Vivo', 'Redmi'];
+    let marcasFundas = [...MARCAS_FUNDAS_DEFAULT];
+    let modelosPorMarca = {};
+    let marcaGestionActiva = 'iPhone';
     let formPatinTamano = 'Grande';
     let formPatinColor = 'Negro';
     let formPatinOperacion = 'Venta';
+    let vistaPatinActual = 'Apartados';
+    let filtroTamanoPatin = 'Todos';
     let escanerActivo = false;
     let modoEscaner = 'venta';
     let lecturasBuffer = [];
@@ -588,13 +646,15 @@
 
     // Guardar en Firebase Firestore + respaldo local
     async function guardarDatos() {
-      localStorage.setItem('esquintec_backup', JSON.stringify({ productos, ventas, patines }));
+      localStorage.setItem('esquintec_backup', JSON.stringify({ productos, ventas, patines, marcasFundas, modelosPorMarca }));
       actualizarEstadoNube('sync');
       try {
         await docTienda.set({
           productos,
           ventas,
           patines,
+          marcasFundas,
+          modelosPorMarca,
           actualizadoEn: Date.now()
         });
         actualizarEstadoNube('ok');
@@ -620,6 +680,8 @@
             productos = local.productos || [];
             ventas = local.ventas || [];
             patines = local.patines || [];
+            if (Array.isArray(local.marcasFundas) && local.marcasFundas.length) marcasFundas = local.marcasFundas;
+            if (local.modelosPorMarca && typeof local.modelosPorMarca === 'object') modelosPorMarca = local.modelosPorMarca;
             actualizarTodo();
           }
         } catch (e) {}
@@ -631,10 +693,16 @@
           productos = Array.isArray(data.productos) ? data.productos : [];
           ventas = Array.isArray(data.ventas) ? data.ventas : [];
           patines = Array.isArray(data.patines) ? data.patines : [];
-          localStorage.setItem('esquintec_backup', JSON.stringify({ productos, ventas, patines }));
+          if (Array.isArray(data.marcasFundas) && data.marcasFundas.length) {
+            marcasFundas = data.marcasFundas;
+          }
+          if (data.modelosPorMarca && typeof data.modelosPorMarca === 'object') {
+            modelosPorMarca = data.modelosPorMarca;
+          }
+          localStorage.setItem('esquintec_backup', JSON.stringify({ productos, ventas, patines, marcasFundas, modelosPorMarca }));
         } else if (!nubeLista) {
           // Primera vez que se conecta: subir si había datos locales o crear documento vacío
-          docTienda.set({ productos, ventas, patines, actualizadoEn: Date.now() }).catch(() => {});
+          docTienda.set({ productos, ventas, patines, marcasFundas, modelosPorMarca, actualizadoEn: Date.now() }).catch(() => {});
         }
         nubeLista = true;
         actualizarEstadoNube('ok');
@@ -833,6 +901,34 @@
     }
 
     // --- 2. INVENTARIO ---
+    function llenarSelectMarcasFunda(seleccionada = '') {
+      const sel = $('prod-marca');
+      if (!sel) return;
+      const lista = marcasFundas.length ? marcasFundas : MARCAS_FUNDAS_DEFAULT;
+      sel.innerHTML = lista.map(m => `<option value="${m}">${m}</option>`).join('');
+      if (seleccionada && !lista.includes(seleccionada)) {
+        sel.innerHTML += `<option value="${seleccionada}">${seleccionada}</option>`;
+      }
+      sel.value = seleccionada || lista[0] || '';
+    }
+
+    function llenarSelectModelosFunda(seleccionado = '') {
+      const sel = $('prod-modelo');
+      if (!sel) return;
+      const marca = $('prod-marca').value || marcasFundas[0] || '';
+      const lista = Array.isArray(modelosPorMarca[marca]) ? modelosPorMarca[marca] : [];
+      sel.innerHTML = `<option value="">Sin modelo específico</option>` + lista.map(mod => `<option value="${mod}">${mod}</option>`).join('');
+      if (seleccionado && !lista.includes(seleccionado)) {
+        sel.innerHTML += `<option value="${seleccionado}">${seleccionado}</option>`;
+      }
+      sel.value = seleccionado || '';
+    }
+
+    function toggleCampoMarcaFunda() {
+      const esFunda = $('prod-categoria').value === 'Fundas';
+      $('grupo-prod-marca').classList.toggle('hidden', !esFunda);
+    }
+
     function abrirModalProducto(id = null) {
       $('prod-id').value = id || '';
       if (id) {
@@ -842,18 +938,159 @@
         $('prod-nombre').value = p.nombre;
         $('prod-codigo').value = p.codigo || '';
         $('prod-categoria').value = p.categoria || 'Otros';
+        llenarSelectMarcasFunda(p.marca || marcasFundas[0]);
+        llenarSelectModelosFunda(p.modelo || '');
         $('prod-precio').value = p.precio;
         $('prod-stock').value = p.stock;
       } else {
         $('modal-prod-titulo').textContent = 'Agregar Producto';
         $('prod-nombre').value = '';
         $('prod-codigo').value = '';
-        $('prod-categoria').value = 'Micas';
+        $('prod-categoria').value = filtroCatInventario !== 'Todas' ? filtroCatInventario : 'Micas';
+        llenarSelectMarcasFunda(filtroMarcaFunda !== 'Todas' ? filtroMarcaFunda : marcasFundas[0]);
+        llenarSelectModelosFunda(filtroModeloFunda !== 'Todos' ? filtroModeloFunda : '');
         $('prod-precio').value = '';
         $('prod-stock').value = '';
       }
+      toggleCampoMarcaFunda();
       abrirModal('modal-producto');
       lucide.createIcons();
+    }
+
+    function abrirGestionMarcasFundas() {
+      $('input-pass-marcas').value = '';
+      $('form-pass-marcas').classList.remove('hidden');
+      $('panel-marcas-desbloqueado').classList.add('hidden');
+      abrirModal('modal-marcas-fundas');
+      lucide.createIcons();
+      setTimeout(() => $('input-pass-marcas').focus(), 100);
+    }
+
+    function verificarPassMarcas(e) {
+      e.preventDefault();
+      const val = ($('input-pass-marcas').value || '').trim();
+      if (val !== PASS_ADMIN) {
+        $('input-pass-marcas').value = '';
+        toast('Contraseña incorrecta', 'err');
+        return;
+      }
+      $('form-pass-marcas').classList.add('hidden');
+      $('panel-marcas-desbloqueado').classList.remove('hidden');
+      renderListaGestionMarcas();
+      toast('Gestión de marcas desbloqueada');
+    }
+
+    function renderListaGestionMarcas() {
+      const cont = $('lista-gestion-marcas');
+      if (!cont) return;
+      cont.innerHTML = marcasFundas.map((m, idx) => `
+        <div class="flex items-center justify-between px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800">
+          <span>${m}</span>
+          <button type="button" onclick="eliminarMarcaFunda(${idx})" class="p-1 text-slate-400 hover:text-rose-600 rounded-lg" title="Quitar marca"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+        </div>
+      `).join('');
+      lucide.createIcons();
+    }
+
+    function abrirGestionModelosFunda(marca) {
+      marcaGestionActiva = marca || (filtroMarcaFunda !== 'Todas' ? filtroMarcaFunda : (marcasFundas[0] || 'iPhone'));
+      $('titulo-marca-modelos').textContent = marcaGestionActiva;
+      $('texto-pass-marca').textContent = marcaGestionActiva;
+      $('input-pass-modelos').value = '';
+      $('form-pass-modelos').classList.remove('hidden');
+      $('panel-modelos-desbloqueado').classList.add('hidden');
+      abrirModal('modal-modelos-funda');
+      lucide.createIcons();
+      setTimeout(() => $('input-pass-modelos').focus(), 100);
+    }
+
+    function verificarPassModelos(e) {
+      e.preventDefault();
+      const val = ($('input-pass-modelos').value || '').trim();
+      if (val !== PASS_ADMIN) {
+        $('input-pass-modelos').value = '';
+        toast('Contraseña incorrecta', 'err');
+        return;
+      }
+      $('form-pass-modelos').classList.add('hidden');
+      $('panel-modelos-desbloqueado').classList.remove('hidden');
+      renderListaGestionModelos();
+      toast(`Modelos de ${marcaGestionActiva} desbloqueados`);
+    }
+
+    function renderListaGestionModelos() {
+      const listaMod = $('lista-gestion-modelos');
+      if (!listaMod) return;
+      const modelos = modelosPorMarca[marcaGestionActiva] || [];
+      if (!modelos.length) {
+        listaMod.innerHTML = `<p class="text-[11px] text-slate-400 text-center py-4 border border-dashed border-slate-200 rounded-xl">Aún no hay modelos registrados para ${marcaGestionActiva}</p>`;
+      } else {
+        listaMod.innerHTML = modelos.map((mod, idx) => `
+          <div class="flex items-center justify-between px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800">
+            <span>${mod}</span>
+            <button type="button" onclick="eliminarModeloFunda(${idx})" class="p-1 text-slate-400 hover:text-rose-600 rounded-lg" title="Quitar modelo"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+          </div>
+        `).join('');
+      }
+      lucide.createIcons();
+    }
+
+    function agregarMarcaFunda(e) {
+      e.preventDefault();
+      const nueva = ($('input-nueva-marca').value || '').trim();
+      if (!nueva) return;
+      if (marcasFundas.some(m => m.toLowerCase() === nueva.toLowerCase())) {
+        return toast('Esa marca ya existe', 'warn');
+      }
+      marcasFundas.push(nueva);
+      $('input-nueva-marca').value = '';
+      renderListaGestionMarcas();
+      guardarDatos();
+      renderizarInventario();
+      toast(`Marca "${nueva}" agregada`);
+    }
+
+    function eliminarMarcaFunda(idx) {
+      if (marcasFundas.length <= 1) return toast('Debe quedar al menos una marca', 'warn');
+      const eliminada = marcasFundas[idx];
+      marcasFundas.splice(idx, 1);
+      delete modelosPorMarca[eliminada];
+      if (filtroMarcaFunda === eliminada) {
+        filtroMarcaFunda = 'Todas';
+        filtroModeloFunda = 'Todos';
+      }
+      renderListaGestionMarcas();
+      guardarDatos();
+      renderizarInventario();
+      toast(`Marca "${eliminada}" quitada`, 'warn');
+    }
+
+    function agregarModeloFunda(e) {
+      e.preventDefault();
+      if (!marcaGestionActiva) return;
+      const nuevo = ($('input-nuevo-modelo').value || '').trim();
+      if (!nuevo) return;
+      modelosPorMarca[marcaGestionActiva] = modelosPorMarca[marcaGestionActiva] || [];
+      if (modelosPorMarca[marcaGestionActiva].some(m => m.toLowerCase() === nuevo.toLowerCase())) {
+        return toast('Ese modelo ya existe en esta marca', 'warn');
+      }
+      modelosPorMarca[marcaGestionActiva].push(nuevo);
+      $('input-nuevo-modelo').value = '';
+      renderListaGestionModelos();
+      guardarDatos();
+      renderizarInventario();
+      toast(`Modelo "${nuevo}" agregado a ${marcaGestionActiva}`);
+    }
+
+    function eliminarModeloFunda(idx) {
+      if (!marcaGestionActiva || !Array.isArray(modelosPorMarca[marcaGestionActiva])) return;
+      const eliminado = modelosPorMarca[marcaGestionActiva][idx];
+      modelosPorMarca[marcaGestionActiva].splice(idx, 1);
+      if (filtroModeloFunda === eliminado) filtroModeloFunda = 'Todos';
+      renderListaGestionModelos();
+      guardarDatos();
+      renderizarInventario();
+      toast(`Modelo "${eliminado}" quitado`, 'warn');
     }
 
     function guardarProducto(e) {
@@ -862,16 +1099,18 @@
       const nombre = $('prod-nombre').value.trim();
       const codigo = $('prod-codigo').value.trim();
       const categoria = $('prod-categoria').value;
+      const marca = categoria === 'Fundas' ? ($('prod-marca').value || marcasFundas[0] || 'iPhone') : '';
+      const modelo = categoria === 'Fundas' ? ($('prod-modelo').value || '') : '';
       const precio = parseFloat($('prod-precio').value) || 0;
       const stock = parseInt($('prod-stock').value, 10) || 0;
 
       if (!nombre) return;
       if (id) {
         const p = productos.find(x => x.id === id);
-        if (p) Object.assign(p, { nombre, codigo, categoria, precio, stock });
+        if (p) Object.assign(p, { nombre, codigo, categoria, marca, modelo, precio, stock });
         toast('Producto actualizado');
       } else {
-        productos.unshift({ id: 'P-' + Date.now(), nombre, codigo, categoria, precio, stock });
+        productos.unshift({ id: 'P-' + Date.now(), nombre, codigo, categoria, marca, modelo, precio, stock });
         toast('Producto agregado al inventario');
       }
       cerrarModal('modal-producto');
@@ -922,6 +1161,21 @@
 
     function setFiltroCatInventario(cat) {
       filtroCatInventario = cat;
+      if (cat !== 'Fundas') {
+        filtroMarcaFunda = 'Todas';
+        filtroModeloFunda = 'Todos';
+      }
+      renderizarInventario();
+    }
+
+    function setFiltroMarcaFunda(marca) {
+      filtroMarcaFunda = marca;
+      filtroModeloFunda = 'Todos';
+      renderizarInventario();
+    }
+
+    function setFiltroModeloFunda(modelo) {
+      filtroModeloFunda = modelo;
       renderizarInventario();
     }
 
@@ -931,11 +1185,43 @@
         <button onclick="setFiltroCatInventario('${c}')" class="px-3.5 py-2 rounded-xl text-xs font-bold shrink-0 transition ${filtroCatInventario === c ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">${c}</button>
       `).join('');
 
+      const subCont = $('subfiltros-marca-fundas');
+      const subModCont = $('subfiltros-modelo-fundas');
+      if (filtroCatInventario === 'Fundas') {
+        subCont.classList.remove('hidden');
+        const marcasOpts = ['Todas', ...marcasFundas];
+        subCont.innerHTML = `<span class="text-[11px] font-extrabold uppercase text-slate-400 shrink-0 mr-1">Marca:</span>` + marcasOpts.map(m => `
+          <button onclick="setFiltroMarcaFunda('${m}')" class="px-3 py-1.5 rounded-lg text-xs font-bold shrink-0 transition ${filtroMarcaFunda === m ? 'bg-blue-600 text-white shadow-xs' : 'bg-blue-50 text-blue-800 hover:bg-blue-100'}">${m}</button>
+        `).join('') + `
+          <button onclick="abrirGestionMarcasFundas()" title="Agregar o quitar marcas y modelos" class="ml-1 px-2.5 py-1.5 rounded-lg text-xs font-bold shrink-0 bg-slate-200 hover:bg-slate-300 text-slate-700 inline-flex items-center gap-1">
+            <i data-lucide="settings-2" class="w-3.5 h-3.5"></i> Editar
+          </button>`;
+
+        if (filtroMarcaFunda !== 'Todas') {
+          subModCont.classList.remove('hidden');
+          const modelosDisp = modelosPorMarca[filtroMarcaFunda] || [];
+          const modelosOpts = ['Todos', ...modelosDisp];
+          subModCont.innerHTML = `<span class="text-[11px] font-extrabold uppercase text-slate-400 shrink-0 mr-1">Modelo (${filtroMarcaFunda}):</span>` + modelosOpts.map(mod => `
+            <button onclick="setFiltroModeloFunda('${mod}')" class="px-3 py-1.5 rounded-lg text-xs font-bold shrink-0 transition ${filtroModeloFunda === mod ? 'bg-slate-900 text-white shadow-xs' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}">${mod}</button>
+          `).join('') + `
+            <button onclick="abrirGestionModelosFunda('${filtroMarcaFunda}')" title="Agregar o quitar modelos de ${filtroMarcaFunda}" class="ml-1 px-2.5 py-1.5 rounded-lg text-xs font-bold shrink-0 bg-amber-100 hover:bg-amber-200 text-amber-900 inline-flex items-center gap-1">
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i> Modelos
+            </button>`;
+        } else {
+          subModCont.classList.add('hidden');
+        }
+      } else {
+        subCont.classList.add('hidden');
+        subModCont.classList.add('hidden');
+      }
+
       const q = ($('buscar-inventario').value || '').toLowerCase().trim();
       const filtrados = productos.filter(p => {
         const okCat = filtroCatInventario === 'Todas' || p.categoria === filtroCatInventario;
-        const okBusq = !q || p.nombre.toLowerCase().includes(q) || (p.codigo || '').toLowerCase().includes(q);
-        return okCat && okBusq;
+        const okMarca = filtroCatInventario !== 'Fundas' || filtroMarcaFunda === 'Todas' || (p.marca || '') === filtroMarcaFunda;
+        const okModelo = filtroCatInventario !== 'Fundas' || filtroMarcaFunda === 'Todas' || filtroModeloFunda === 'Todos' || (p.modelo || '') === filtroModeloFunda;
+        const okBusq = !q || p.nombre.toLowerCase().includes(q) || (p.codigo || '').toLowerCase().includes(q) || (p.marca || '').toLowerCase().includes(q) || (p.modelo || '').toLowerCase().includes(q);
+        return okCat && okMarca && okModelo && okBusq;
       });
 
       const bajos = productos.filter(p => Number(p.stock) <= 3).length;
@@ -967,8 +1253,12 @@
           <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200/80 flex flex-col justify-between gap-3">
             <div>
               <div class="flex items-start justify-between gap-2">
-                <span class="text-[11px] font-bold uppercase px-2.5 py-0.5 rounded-lg bg-slate-100 text-slate-600">${p.categoria}</span>
-                <span class="text-xs font-extrabold px-2.5 py-0.5 rounded-lg border ${badgeStock}">${st} en stock</span>
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="text-[11px] font-bold uppercase px-2.5 py-0.5 rounded-lg bg-slate-100 text-slate-600">${p.categoria}</span>
+                  ${p.categoria === 'Fundas' && p.marca ? `<span class="text-[11px] font-extrabold px-2.5 py-0.5 rounded-lg bg-blue-100 text-blue-800">${p.marca}</span>` : ''}
+                  ${p.categoria === 'Fundas' && p.modelo ? `<span class="text-[11px] font-bold px-2.5 py-0.5 rounded-lg bg-indigo-50 text-indigo-800 border border-indigo-200/80">${p.modelo}</span>` : ''}
+                </div>
+                <span class="text-xs font-extrabold px-2.5 py-0.5 rounded-lg border shrink-0 ${badgeStock}">${st} en stock</span>
               </div>
               <h4 class="font-extrabold text-slate-900 text-base mt-2">${p.nombre}</h4>
               ${p.codigo ? `<p class="text-[11px] font-mono text-slate-400 mt-0.5 flex items-center gap-1"><i data-lucide="barcode" class="w-3.5 h-3.5"></i> ${p.codigo}</p>` : ''}
