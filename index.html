@@ -343,9 +343,15 @@
             <label class="block text-xs font-bold uppercase text-amber-900 mb-1">¿Cuánto deja ahorita? ($) *</label>
             <input type="number" id="patin-monto-deja" step="0.50" min="1" class="w-full p-3 bg-white border border-amber-300 rounded-xl text-base font-extrabold">
           </div>
-          <div>
-            <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Precio total ($) *</label>
-            <input type="number" id="patin-precio-total" step="0.50" min="1" class="w-full p-2.5 bg-white border border-slate-300 rounded-xl text-sm font-semibold">
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Precio total ($) *</label>
+              <input type="number" id="patin-precio-total" step="0.50" min="1" class="w-full p-2.5 bg-white border border-slate-300 rounded-xl text-sm font-semibold">
+            </div>
+            <div>
+              <label class="block text-xs font-bold uppercase text-amber-900 mb-1">Fecha del anticipo *</label>
+              <input type="date" id="patin-fecha-apartado" class="w-full p-2.5 bg-white border border-amber-300 rounded-xl text-xs font-bold text-slate-800">
+            </div>
           </div>
         </div>
         <div class="pt-2 flex gap-2.5">
@@ -358,12 +364,12 @@
 
   <!-- Modal Abono Patín -->
   <div id="modal-abono-patin" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
-    <div class="bg-white w-full max-w-sm rounded-2xl shadow-xl border border-slate-200 overflow-hidden">
+    <div class="bg-white w-full max-w-sm rounded-2xl shadow-xl border border-slate-200 overflow-hidden max-h-[90vh] flex flex-col">
       <div class="bg-amber-400 text-slate-950 px-5 py-4 flex items-center justify-between">
         <h3 class="font-extrabold text-base">Agregar Abono</h3>
         <button onclick="cerrarModal('modal-abono-patin')" class="text-slate-800 p-1"><i data-lucide="x" class="w-5 h-5"></i></button>
       </div>
-      <form onsubmit="guardarAbonoPatin(event)" class="p-5 space-y-4">
+      <form onsubmit="guardarAbonoPatin(event)" class="p-5 overflow-y-auto space-y-4">
         <input type="hidden" id="abono-patin-id">
         <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
           <p id="abono-patin-nombre" class="font-extrabold text-slate-900 text-sm"></p>
@@ -371,7 +377,20 @@
           <p class="text-xs text-blue-700 font-bold mt-1">Ha dejado: <span id="abono-patin-acumulado">$0.00</span></p>
           <p id="abono-patin-restante" class="hidden text-xs text-amber-700 font-semibold mt-0.5"></p>
         </div>
-        <input type="number" id="abono-monto" step="0.50" min="1" required placeholder="¿Cuánto deja ahora? ($)" class="w-full p-3.5 text-center font-extrabold text-xl bg-slate-50 border border-slate-300 rounded-xl">
+        <div id="abono-historial-previo" class="bg-slate-50 p-3 rounded-xl border border-slate-200 space-y-1.5">
+          <p class="text-[11px] font-bold uppercase text-slate-500">Fechas en las que ha abonado</p>
+          <div id="abono-historial-lista" class="space-y-1 max-h-28 overflow-y-auto text-xs"></div>
+        </div>
+        <div class="grid grid-cols-1 gap-3">
+          <div>
+            <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Monto del abono ($) *</label>
+            <input type="number" id="abono-monto" step="0.50" min="1" required placeholder="¿Cuánto deja ahora? ($)" class="w-full p-3.5 text-center font-extrabold text-xl bg-slate-50 border border-slate-300 rounded-xl">
+          </div>
+          <div>
+            <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Fecha del abono *</label>
+            <input type="date" id="abono-fecha" required class="w-full p-3 bg-slate-50 border border-slate-300 rounded-xl text-sm font-bold text-slate-800">
+          </div>
+        </div>
         <button type="submit" class="w-full py-3.5 bg-slate-900 text-white font-bold text-sm rounded-xl flex items-center justify-center gap-2"><i data-lucide="plus-circle" class="w-5 h-5 text-amber-400"></i> Guardar Abono</button>
       </form>
     </div>
@@ -960,6 +979,7 @@
       $('patin-monto-venta').value = '';
       $('patin-monto-deja').value = '';
       $('patin-precio-total').value = '';
+      $('patin-fecha-apartado').value = hoyISO();
       seleccionarTamanoForm('Grande');
       seleccionarOperacionForm('Venta');
       abrirModal('modal-patin');
@@ -1042,6 +1062,7 @@
       } else {
         const deja = parseFloat($('patin-monto-deja').value) || 0;
         const total = parseFloat($('patin-precio-total').value) || 0;
+        const fechaApartado = $('patin-fecha-apartado').value || hoy;
         if (deja <= 0 || total <= 0) return toast('Ingresa el anticipo y el precio total.', 'warn');
         const liquidado = deja >= total;
         patines.unshift({
@@ -1053,8 +1074,8 @@
           estado: liquidado ? 'Vendido' : 'Apartado',
           precioTotal: total,
           abonado: deja,
-          fecha: hoy,
-          movimientos: [{ fecha: hoy, hora, monto: deja, concepto: liquidado ? 'Liquidación inicial' : 'Anticipo apartado' }]
+          fecha: fechaApartado,
+          movimientos: [{ fecha: fechaApartado, hora, monto: deja, concepto: liquidado ? 'Liquidación inicial' : 'Anticipo apartado' }]
         });
         toast(liquidado ? 'Patín liquidado por completo' : 'Apartado registrado');
       }
@@ -1074,7 +1095,19 @@
       const resta = Math.max(0, Number(p.precioTotal) - Number(p.abonado));
       $('abono-patin-restante').textContent = `Resta por pagar: ${formatoMoneda(resta)}`;
       $('abono-patin-restante').classList.remove('hidden');
+
+      const movs = p.movimientos || [];
+      $('abono-historial-lista').innerHTML = movs.length
+        ? movs.map(m => `
+            <div class="flex items-center justify-between py-1 border-b border-slate-200/70 last:border-none">
+              <span class="text-slate-600 font-semibold">${fechaBonita(m.fecha)} <span class="text-slate-400">(${m.fecha})</span></span>
+              <span class="font-extrabold text-slate-900">${formatoMoneda(m.monto)}</span>
+            </div>
+          `).join('')
+        : '<p class="text-slate-400">Sin abonos previos</p>';
+
       $('abono-monto').value = '';
+      $('abono-fecha').value = hoyISO();
       abrirModal('modal-abono-patin');
       lucide.createIcons();
     }
@@ -1083,6 +1116,7 @@
       e.preventDefault();
       const id = $('abono-patin-id').value;
       const monto = parseFloat($('abono-monto').value) || 0;
+      const fechaAbono = $('abono-fecha').value || hoyISO();
       const p = patines.find(x => x.id === id);
       if (!p || monto <= 0) return;
 
@@ -1090,12 +1124,15 @@
       p.movimientos = p.movimientos || [];
       const liquidado = p.abonado >= Number(p.precioTotal);
       p.movimientos.push({
-        fecha: hoyISO(),
+        fecha: fechaAbono,
         hora: horaActual(),
         monto,
         concepto: liquidado ? 'Abono final (Liquidado)' : 'Abono a apartado'
       });
-      if (liquidado) p.estado = 'Vendido';
+      if (liquidado) {
+        p.estado = 'Vendido';
+        p.fecha = fechaAbono;
+      }
 
       cerrarModal('modal-abono-patin');
       guardarDatos();
@@ -1156,6 +1193,7 @@
       grid.innerHTML = lista.map(p => {
         const resta = Math.max(0, Number(p.precioTotal) - Number(p.abonado));
         const pct = Math.min(100, Math.round((Number(p.abonado) / Math.max(1, Number(p.precioTotal))) * 100));
+        const movs = p.movimientos || [];
         return `
           <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200/80 flex flex-col justify-between gap-3">
             <div class="space-y-2">
@@ -1177,6 +1215,19 @@
                 </div>
                 ${p.estado === 'Apartado' ? `<p class="text-xs font-extrabold text-amber-700">Falta: ${formatoMoneda(resta)}</p>` : ''}
               </div>
+              ${movs.length ? `
+                <div class="bg-slate-50/80 px-3 py-2 rounded-xl border border-slate-200/60 space-y-1">
+                  <p class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Historial de abonos (${movs.length})</p>
+                  <div class="space-y-1 max-h-24 overflow-y-auto">
+                    ${movs.map(m => `
+                      <div class="flex items-center justify-between text-[11px]">
+                        <span class="text-slate-600 font-semibold">• ${m.fecha} <span class="text-slate-400">(${m.concepto})</span></span>
+                        <span class="font-extrabold text-slate-800">${formatoMoneda(m.monto)}</span>
+                      </div>
+                    `).join('')}
+                  </div>
+                </div>
+              ` : ''}
             </div>
             <div class="pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
               ${p.estado === 'Apartado'
