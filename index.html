@@ -31,6 +31,43 @@
 
   <div id="toast-container" class="fixed top-4 right-4 left-4 md:left-auto md:w-96 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
+  <!-- Pantalla de Inicio de Sesión -->
+  <div id="pantalla-login" class="fixed inset-0 bg-slate-900 z-[100] flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-sm rounded-3xl shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="bg-slate-100 px-6 py-6 flex flex-col items-center text-center border-b border-slate-200">
+        <svg viewBox="0 0 120 120" class="w-16 h-16 drop-shadow-sm mb-2" aria-label="Logo Esquintec">
+          <polygon points="60,8 112,24 60,40 8,24" fill="#38bdf8"/>
+          <polygon points="8,24 60,40 60,112 8,94" fill="#00a8e8"/>
+          <polygon points="60,40 112,24 112,94 60,112" fill="#0284c7"/>
+          <polygon points="8,94 60,112 112,94 60,118" fill="#1e1b4b"/>
+          <path d="M16,35 L48,45 L48,56 L28,50 L28,60 L43,65 L28,69 L28,80 L48,86 L48,97 L16,87 Z" fill="#ffffff"/>
+          <polygon points="31,58 46,63 31,68" fill="#ffffff"/>
+          <path d="M68,45 L104,34 L104,46 L91,50 L91,92 L79,96 L79,54 L68,57 Z" fill="#ffffff"/>
+        </svg>
+        <h2 class="font-extrabold text-slate-900 text-lg tracking-tight">Acceso al Sistema</h2>
+        <p class="text-xs text-slate-500 mt-0.5">Ingresa tu usuario y contraseña para continuar</p>
+      </div>
+      <form onsubmit="iniciarSesionApp(event)" class="p-6 space-y-4">
+        <div>
+          <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Usuario</label>
+          <input type="text" id="login-usuario" required autocomplete="username" class="w-full p-3 bg-slate-50 border border-slate-300 rounded-xl text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600">
+        </div>
+        <div>
+          <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Contraseña</label>
+          <input type="password" id="login-password" required autocomplete="current-password" class="w-full p-3 bg-slate-50 border border-slate-300 rounded-xl text-sm font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600">
+        </div>
+        <label class="flex items-center gap-2.5 cursor-pointer select-none pt-1">
+          <input type="checkbox" id="login-recordar" checked class="w-4 h-4 rounded border-slate-300 text-blue-600 focus:ring-blue-600">
+          <span class="text-xs font-semibold text-slate-600">Recordar este dispositivo</span>
+        </label>
+        <p id="login-error" class="hidden text-xs font-bold text-rose-600 bg-rose-50 border border-rose-200 px-3 py-2 rounded-xl text-center">Usuario o contraseña incorrectos</p>
+        <button type="submit" class="w-full py-3.5 bg-slate-900 hover:bg-slate-800 text-white font-extrabold text-sm rounded-2xl shadow-md transition flex items-center justify-center gap-2">
+          <i data-lucide="log-in" class="w-4 h-4 text-blue-400"></i> Entrar
+        </button>
+      </form>
+    </div>
+  </div>
+
   <!-- Encabezado -->
   <header class="bg-slate-100 text-slate-900 border-b border-slate-200 shadow-xs sticky top-0 z-30">
     <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
@@ -51,9 +88,14 @@
           <span class="hidden sm:inline">Conectando...</span>
         </button>
       </div>
-      <button onclick="abrirModalCorteDia()" class="text-xs bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold px-3.5 py-2.5 rounded-xl transition flex items-center gap-1.5 shadow-sm shrink-0">
-        <i data-lucide="calculator" class="w-4 h-4"></i><span>Corte del Día</span>
-      </button>
+      <div class="flex items-center gap-2 shrink-0">
+        <button onclick="abrirModalCorteDia()" class="text-xs bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold px-3.5 py-2.5 rounded-xl transition flex items-center gap-1.5 shadow-sm shrink-0">
+          <i data-lucide="calculator" class="w-4 h-4"></i><span>Corte del Día</span>
+        </button>
+        <button onclick="cerrarSesionApp()" title="Cerrar sesión en este dispositivo" class="p-2.5 bg-white hover:bg-rose-50 text-slate-500 hover:text-rose-600 border border-slate-200 rounded-xl transition shrink-0">
+          <i data-lucide="log-out" class="w-4 h-4"></i>
+        </button>
+      </div>
     </div>
 
     <nav class="hidden md:block bg-slate-200/70 border-t border-slate-200">
@@ -202,7 +244,16 @@
               <i data-lucide="scan-barcode" class="w-4 h-4"></i> Escanear Código
             </button>
           </div>
-          <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+          <!-- Buscador y filtros tipo inventario dentro de Registrar Venta -->
+          <div class="relative">
+            <input type="text" id="buscar-venta-prod" oninput="renderizarSelectorVenta()" placeholder="Buscar por nombre, marca, modelo o código..." class="w-full pl-8 pr-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-blue-600">
+            <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2.5"></i>
+          </div>
+          <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5" id="filtros-cat-venta"></div>
+          <div id="subfiltros-marca-venta" class="hidden pt-1.5 border-t border-slate-200/70 flex items-center gap-1.5 overflow-x-auto no-scrollbar"></div>
+          <div id="subfiltros-modelo-venta" class="hidden pt-1.5 border-t border-slate-200/70 flex items-center gap-1.5 overflow-x-auto no-scrollbar"></div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 pt-1">
             <select id="select-producto-venta" class="sm:col-span-7 p-3 bg-white border border-slate-300 rounded-xl text-sm font-semibold text-slate-800"></select>
             <input type="number" id="input-cantidad-venta" min="1" value="1" class="sm:col-span-2 p-3 text-center bg-white border border-slate-300 rounded-xl text-sm font-extrabold">
             <button type="button" onclick="agregarDesdeSelectVenta()" class="sm:col-span-3 py-3 px-4 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs rounded-xl flex items-center justify-center gap-1.5"><i data-lucide="plus" class="w-4 h-4"></i> Agregar</button>
@@ -486,14 +537,14 @@
         <button onclick="cerrarModal('modal-corte-dia')" class="text-slate-400 hover:text-white p-1"><i data-lucide="x" class="w-5 h-5"></i></button>
       </div>
       <div class="p-5 overflow-y-auto space-y-4">
-        <div class="bg-gradient-to-r from-slate-900 to-slate-800 text-white p-4 rounded-2xl flex items-center justify-between">
+        <div id="grupo-prod-marca" class="hidden space-y-3">
           <div>
-            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Gran Total del Día</span>
-            <p id="corte-gran-total" class="text-3xl font-extrabold text-amber-400 mt-0.5">$0.00</p>
+            <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Marca de Funda *</label>
+            <select id="prod-marca" onchange="llenarSelectModelosFunda()" class="w-full p-3 bg-slate-50 border border-slate-300 rounded-xl text-sm font-semibold"></select>
           </div>
-          <div class="text-right">
-            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Operaciones</span>
-            <p id="corte-cantidad-total" class="text-2xl font-extrabold text-white mt-0.5">0</p>
+          <div>
+            <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Modelo de Funda (Opcional)</label>
+            <select id="prod-modelo" class="w-full p-3 bg-slate-50 border border-slate-300 rounded-xl text-sm font-semibold"></select>
           </div>
         </div>
         <div class="grid grid-cols-2 gap-3">
@@ -586,6 +637,9 @@
     let filtroCatInventario = 'Todas';
     let filtroMarcaFunda = 'Todas';
     let filtroModeloFunda = 'Todos';
+    let filtroCatVenta = 'Todas';
+    let filtroMarcaVenta = 'Todas';
+    let filtroModeloVenta = 'Todos';
     let tipoAjusteActual = 'sumar';
     const MARCAS_FUNDAS_DEFAULT = ['iPhone', 'Motorola', 'Samsung', 'ZTE', 'Oppo', 'Vivo', 'Redmi'];
     let marcasFundas = [...MARCAS_FUNDAS_DEFAULT];
@@ -740,20 +794,96 @@
     function cerrarModal(id) { $(id).classList.add('hidden'); }
 
     // --- 1. VENTAS ---
+    function setFiltroCatVenta(cat) {
+      filtroCatVenta = cat;
+      if (cat !== 'Fundas') {
+        filtroMarcaVenta = 'Todas';
+        filtroModeloVenta = 'Todos';
+      }
+      renderizarSelectorVenta();
+    }
+
+    function setFiltroMarcaVenta(marca) {
+      filtroMarcaVenta = marca;
+      filtroModeloVenta = 'Todos';
+      renderizarSelectorVenta();
+    }
+
+    function setFiltroModeloVenta(modelo) {
+      filtroModeloVenta = modelo;
+      renderizarSelectorVenta();
+    }
+
+    function renderizarSelectorVenta() {
+      const cats = ['Todas', 'Micas', 'Fundas', 'Audífonos', 'Tablets', 'Bocinas', 'Cubo de Cargador', 'Cable', 'Cargador completo', 'Accesorios', 'Celulares', 'Otros'];
+      const contCats = $('filtros-cat-venta');
+      if (contCats) {
+        contCats.innerHTML = cats.map(c => `
+          <button type="button" onclick="setFiltroCatVenta('${c}')" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold shrink-0 transition ${filtroCatVenta === c ? 'bg-slate-900 text-white' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-100'}">${c}</button>
+        `).join('');
+      }
+
+      const subMarca = $('subfiltros-marca-venta');
+      const subModelo = $('subfiltros-modelo-venta');
+      if (subMarca && subModelo) {
+        if (filtroCatVenta === 'Fundas') {
+          subMarca.classList.remove('hidden');
+          const marcasOpts = ['Todas', ...marcasFundas];
+          subMarca.innerHTML = `<span class="text-[10px] font-extrabold uppercase text-slate-400 shrink-0">Marca:</span>` + marcasOpts.map(m => `
+            <button type="button" onclick="setFiltroMarcaVenta('${m}')" class="px-2.5 py-1 rounded-md text-[11px] font-bold shrink-0 transition ${filtroMarcaVenta === m ? 'bg-blue-600 text-white' : 'bg-blue-50 text-blue-800 hover:bg-blue-100'}">${m}</button>
+          `).join('');
+
+          if (filtroMarcaVenta !== 'Todas') {
+            subModelo.classList.remove('hidden');
+            const modelosDisp = modelosPorMarca[filtroMarcaVenta] || [];
+            const modelosOpts = ['Todos', ...modelosDisp];
+            subModelo.innerHTML = `<span class="text-[10px] font-extrabold uppercase text-slate-400 shrink-0">Modelo:</span>` + modelosOpts.map(mod => `
+              <button type="button" onclick="setFiltroModeloVenta('${mod}')" class="px-2.5 py-1 rounded-md text-[11px] font-bold shrink-0 transition ${filtroModeloVenta === mod ? 'bg-slate-900 text-white' : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-100'}">${mod}</button>
+            `).join('');
+          } else {
+            subModelo.classList.add('hidden');
+          }
+        } else {
+          subMarca.classList.add('hidden');
+          subModelo.classList.add('hidden');
+        }
+      }
+
+      llenarSelectProductosVenta();
+    }
+
     function llenarSelectProductosVenta() {
       const sel = $('select-producto-venta');
-      const disponibles = productos.filter(p => Number(p.stock) > 0);
+      if (!sel) return;
+      const q = ($('buscar-venta-prod')?.value || '').toLowerCase().trim();
+      const disponibles = productos.filter(p => {
+        if (Number(p.stock) <= 0) return false;
+        const okCat = filtroCatVenta === 'Todas' || p.categoria === filtroCatVenta;
+        const okMarca = filtroCatVenta !== 'Fundas' || filtroMarcaVenta === 'Todas' || (p.marca || '') === filtroMarcaVenta;
+        const okModelo = filtroCatVenta !== 'Fundas' || filtroMarcaVenta === 'Todas' || filtroModeloVenta === 'Todos' || (p.modelo || '') === filtroModeloVenta;
+        const okBusq = !q || p.nombre.toLowerCase().includes(q) || (p.codigo || '').toLowerCase().includes(q) || (p.marca || '').toLowerCase().includes(q) || (p.modelo || '').toLowerCase().includes(q);
+        return okCat && okMarca && okModelo && okBusq;
+      });
       if (!disponibles.length) {
-        sel.innerHTML = '<option value="">No hay productos con stock disponible</option>';
+        sel.innerHTML = '<option value="">No hay productos disponibles en este filtro</option>';
         return;
       }
-      sel.innerHTML = disponibles.map(p => `<option value="${p.id}">${p.nombre} — ${formatoMoneda(p.precio)} (${p.stock} disp.)</option>`).join('');
+      sel.innerHTML = disponibles.map(p => {
+        const extra = p.categoria === 'Fundas' && (p.marca || p.modelo)
+          ? ` [${[p.marca, p.modelo].filter(Boolean).join(' ')}]`
+          : ` [${p.categoria}]`;
+        return `<option value="${p.id}">${p.nombre}${extra} — ${formatoMoneda(p.precio)} (${p.stock} disp.)</option>`;
+      }).join('');
     }
 
     function abrirModalNuevaVenta() {
       carrito = [];
+      filtroCatVenta = 'Todas';
+      filtroMarcaVenta = 'Todas';
+      filtroModeloVenta = 'Todos';
+      if ($('buscar-venta-prod')) $('buscar-venta-prod').value = '';
       $('input-cantidad-venta').value = 1;
-      llenarSelectProductosVenta();
+      renderizarSelectorVenta();
       renderCarrito();
       abrirModal('modal-nueva-venta');
       lucide.createIcons();
@@ -769,8 +899,12 @@
       const nuevaCant = (existente ? existente.cantidad : 0) + cant;
       if (nuevaCant > prod.stock) return toast(`Solo hay ${prod.stock} unidades disponibles.`, 'warn');
 
+      const etiquetaDetalle = prod.categoria === 'Fundas' && (prod.marca || prod.modelo)
+        ? `${prod.nombre} (${[prod.marca, prod.modelo].filter(Boolean).join(' ')})`
+        : prod.nombre;
+
       if (existente) existente.cantidad = nuevaCant;
-      else carrito.push({ id: prod.id, nombre: prod.nombre, precio: Number(prod.precio), cantidad: cant });
+      else carrito.push({ id: prod.id, nombre: etiquetaDetalle, precio: Number(prod.precio), cantidad: cant });
 
       $('input-cantidad-venta').value = 1;
       renderCarrito();
@@ -1671,6 +1805,58 @@
     }
 
     const PASS_ADMIN = 'esquintec2026';
+    const AUTH_USER = 'esquintec';
+    const AUTH_PASS = 'esquintec2026';
+    const AUTH_STORAGE_KEY = 'esquintec_sesion_activa';
+
+    function verificarSesionInicial() {
+      const recordada = localStorage.getItem(AUTH_STORAGE_KEY) === '1';
+      const activaTemporal = sessionStorage.getItem(AUTH_STORAGE_KEY) === '1';
+      if (recordada || activaTemporal) {
+        $('pantalla-login').classList.add('hidden');
+        iniciarSincronizacionNube();
+      } else {
+        $('pantalla-login').classList.remove('hidden');
+        lucide.createIcons();
+        setTimeout(() => { if ($('login-usuario')) $('login-usuario').focus(); }, 100);
+      }
+    }
+
+    function iniciarSesionApp(e) {
+      e.preventDefault();
+      const user = ($('login-usuario').value || '').trim().toLowerCase();
+      const pass = ($('login-password').value || '').trim();
+      const recordar = $('login-recordar').checked;
+
+      if (user !== AUTH_USER || pass !== AUTH_PASS) {
+        $('login-error').classList.remove('hidden');
+        $('login-password').value = '';
+        return;
+      }
+
+      $('login-error').classList.add('hidden');
+      if (recordar) {
+        localStorage.setItem(AUTH_STORAGE_KEY, '1');
+      } else {
+        sessionStorage.setItem(AUTH_STORAGE_KEY, '1');
+      }
+      $('pantalla-login').classList.add('hidden');
+      iniciarSincronizacionNube();
+    }
+
+    function cerrarSesionApp() {
+      localStorage.removeItem(AUTH_STORAGE_KEY);
+      sessionStorage.removeItem(AUTH_STORAGE_KEY);
+      if (unsubFirestore) {
+        try { unsubFirestore(); } catch (e) {}
+        unsubFirestore = null;
+      }
+      $('login-usuario').value = '';
+      $('login-password').value = '';
+      $('login-error').classList.add('hidden');
+      $('pantalla-login').classList.remove('hidden');
+      lucide.createIcons();
+    }
 
     function abrirAdminDatos() {
       $('input-pass-admin').value = '';
@@ -1904,7 +2090,7 @@
     })();
 
     cambiarPestana('ventas');
-    iniciarSincronizacionNube();
+    verificarSesionInicial();
   </script>
 </body>
 </html>
