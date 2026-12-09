@@ -446,7 +446,6 @@
           <h4 class="text-xs font-bold uppercase text-slate-500">Detalle de lo vendido hoy</h4>
           <div id="corte-lista-detalle" class="space-y-2 max-h-56 overflow-y-auto pr-1"></div>
         </div>
-        <button type="button" onclick="copiarResumenCorte()" class="w-full py-3 px-4 bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm rounded-xl flex items-center justify-center gap-2"><i data-lucide="copy" class="w-4 h-4 text-amber-400"></i> Copiar Corte</button>
       </div>
     </div>
   </div>
@@ -1313,7 +1312,6 @@
     }
 
     // --- CORTE DEL DÍA ---
-    let ultimoTextoCorte = '';
     function abrirModalCorteDia() {
       const hoy = hoyISO();
       const ventasHoy = ventas.filter(v => v.fecha === hoy);
@@ -1363,15 +1361,8 @@
           </div>`).join('');
       }
 
-      ultimoTextoCorte = `CORTE DEL DÍA — ESQUIN-TEC (${hoy})\nTotal del Día: ${formatoMoneda(granTotal)}\nTienda: ${formatoMoneda(totalTienda)} (${piezasTienda} pzas)\nPatines: ${formatoMoneda(totalPatines)} (${movsPatinesHoy.length} movs)`;
       abrirModal('modal-corte-dia');
       lucide.createIcons();
-    }
-
-    function copiarResumenCorte() {
-      if (navigator.clipboard) {
-        navigator.clipboard.writeText(ultimoTextoCorte).then(() => toast('Resumen copiado al portapapeles'));
-      }
     }
 
     function borrarTodoEnCero() {
