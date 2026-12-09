@@ -439,7 +439,11 @@
       </div>
       <div class="p-4 space-y-3">
         <div id="lector-camara" class="w-full rounded-xl overflow-hidden bg-slate-900 min-h-[240px]"></div>
-        <p class="text-xs text-center text-slate-500">Centra el código de barras frente a la cámara</p>
+        <p class="text-xs text-center text-slate-500">Aleja un poco el teléfono (15-20 cm) para que enfoque las líneas</p>
+        <form onsubmit="enviarCodigoManual(event)" class="flex gap-2 pt-1 border-t border-slate-100">
+          <input type="text" id="input-codigo-manual" placeholder="O escribe / pistolea el código..." class="flex-1 px-3 py-2 bg-slate-100 border border-slate-200 rounded-xl text-xs font-mono">
+          <button type="submit" class="px-3.5 py-2 bg-slate-900 text-white font-bold text-xs rounded-xl">Usar</button>
+        </form>
       </div>
     </div>
   </div>
@@ -1031,26 +1035,68 @@
     }
 
     // --- ESCÁNER DE CÓDIGO DE BARRAS ---
+    function procesarCodigoEscaneado(codigo) {
+      const limpio = String(codigo || '').trim();
+      if (!limpio) return;
+      cerrarEscaner();
+      if (modoEscaner === 'producto') {
+        $('prod-codigo').value = limpio;
+        toast(`Código capturado: ${limpio}`);
+      } else {
+        const prod = productos.find(p => (p.codigo || '').trim() === limpio);
+        if (!prod) return toast(`Código ${limpio} no está registrado en inventario.`, 'warn');
+        if (prod.stock <= 0) return toast(`${prod.nombre} está agotado.`, 'err');
+        const item = carrito.find(i => i.id === prod.id);
+        if ((item ? item.cantidad : 0) + 1 > prod.stock) return toast(`Solo hay ${prod.stock} disponibles.`, 'warn');
+        item ? item.cantidad++ : carrito.push({ id: prod.id, nombre: prod.nombre, precio: prod.precio, cantidad: 1 });
+        renderCarrito();
+        toast(`+1 ${prod.nombre} agregado`);
+      }
+    }
+
+    function enviarCodigoManual(e) {
+      e.preventDefault();
+      procesarCodigoEscaneado($('input-codigo-manual').value);
+    }
+
     function abrirEscaner(modo) {
       modoEscaner = modo;
+      $('input-codigo-manual').value = '';
       abrirModal('modal-escaner');
       lucide.createIcons();
-      html5Scanner = new Html5Qrcode('lector-camara');
-      html5Scanner.start({ facingMode: 'environment' }, { fps: 10, qrbox: { width: 240, height: 120 } }, codigo => {
-        cerrarEscaner();
-        if (modoEscaner === 'producto') {
-          $('prod-codigo').value = codigo;
-          toast(`Código capturado: ${codigo}`);
-        } else {
-          const prod = productos.find(p => (p.codigo || '').trim() === codigo.trim());
-          if (!prod) return toast(`Código ${codigo} no está registrado en inventario.`, 'warn');
-          if (prod.stock <= 0) return toast(`${prod.nombre} está agotado.`, 'err');
-          const item = carrito.find(i => i.id === prod.id);
-          if ((item ? item.cantidad : 0) + 1 > prod.stock) return toast(`Solo hay ${prod.stock} disponibles.`, 'warn');
-          item ? item.cantidad++ : carrito.push({ id: prod.id, nombre: prod.nombre, precio: prod.precio, cantidad: 1 });
-          renderCarrito();
-          toast(`+1 ${prod.nombre} agregado`);
+
+      const formatosBarras = typeof Html5QrcodeSupportedFormats !== 'undefined' ? [
+        Html5QrcodeSupportedFormats.EAN_13,
+        Html5QrcodeSupportedFormats.EAN_8,
+        Html5QrcodeSupportedFormats.UPC_A,
+        Html5QrcodeSupportedFormats.UPC_E,
+        Html5QrcodeSupportedFormats.CODE_128,
+        Html5QrcodeSupportedFormats.CODE_39,
+        Html5QrcodeSupportedFormats.ITF,
+        Html5QrcodeSupportedFormats.CODABAR,
+        Html5QrcodeSupportedFormats.QR_CODE
+      ] : undefined;
+
+      html5Scanner = new Html5Qrcode('lector-camara', {
+        formatsToSupport: formatosBarras,
+        useBarCodeDetectorIfSupported: true,
+        verbose: false
+      });
+
+      const config = {
+        fps: 15,
+        qrbox: (w, h) => ({ width: Math.floor(w * 0.85), height: Math.floor(h * 0.45) }),
+        aspectRatio: 1.333,
+        videoConstraints: {
+          facingMode: 'environment',
+          width: { ideal: 1280 },
+          height: { ideal: 720 },
+          focusMode: 'continuous'
         }
+      };
+
+      html5Scanner.start({ facingMode: 'environment' }, config, codigo => {
+        procesarCodigoEscaneado(codigo);
       }).catch(() => {
         html5Scanner = null;
         cerrarModal('modal-escaner');
