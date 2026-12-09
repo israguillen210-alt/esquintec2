@@ -2,8 +2,16 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Esquintec</title>
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Esquintec">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#f1f5f9">
+  <link id="app-icon-link" rel="icon" type="image/png">
+  <link id="apple-icon-link" rel="apple-touch-icon">
+  <link id="manifest-link" rel="manifest">
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
   <script src="https://unpkg.com/lucide@latest"></script>
@@ -1470,6 +1478,54 @@
     }
 
     // Arranque inicial
+    (function configurarIconoApp() {
+      try {
+        const svgIcono = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="512" height="512">
+          <rect width="120" height="120" rx="26" fill="#f1f5f9"/>
+          <g transform="translate(12, 12) scale(0.8)">
+            <polygon points="60,8 112,24 60,40 8,24" fill="#38bdf8"/>
+            <polygon points="8,24 60,40 60,112 8,94" fill="#00a8e8"/>
+            <polygon points="60,40 112,24 112,94 60,112" fill="#0284c7"/>
+            <polygon points="8,94 60,112 112,94 60,118" fill="#1e1b4b"/>
+            <path d="M16,35 L48,45 L48,56 L28,50 L28,60 L43,65 L28,69 L28,80 L48,86 L48,97 L16,87 Z" fill="#ffffff"/>
+            <polygon points="31,58 46,63 31,68" fill="#ffffff"/>
+            <path d="M68,45 L104,34 L104,46 L91,50 L91,92 L79,96 L79,54 L68,57 Z" fill="#ffffff"/>
+          </g>
+        </svg>`;
+        const img = new Image();
+        const svgUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgIcono);
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          canvas.width = 512;
+          canvas.height = 512;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, 512, 512);
+          const pngDataUrl = canvas.toDataURL('image/png');
+          const iconEl = $('app-icon-link');
+          const appleEl = $('apple-icon-link');
+          if (iconEl) iconEl.href = pngDataUrl;
+          if (appleEl) appleEl.href = pngDataUrl;
+
+          const manifest = {
+            name: 'Esquintec',
+            short_name: 'Esquintec',
+            start_url: window.location.href,
+            display: 'standalone',
+            background_color: '#f1f5f9',
+            theme_color: '#f1f5f9',
+            icons: [
+              { src: pngDataUrl, sizes: '192x192', type: 'image/png' },
+              { src: pngDataUrl, sizes: '512x512', type: 'image/png' }
+            ]
+          };
+          const manifestBlob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
+          const manifestEl = $('manifest-link');
+          if (manifestEl) manifestEl.href = URL.createObjectURL(manifestBlob);
+        };
+        img.src = svgUrl;
+      } catch (e) {}
+    })();
+
     cambiarPestana('ventas');
     iniciarSincronizacionNube();
   </script>
