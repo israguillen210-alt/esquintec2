@@ -8,6 +8,9 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
   <script src="https://unpkg.com/lucide@latest"></script>
   <script src="https://cdn.jsdelivr.net/npm/@ericblade/quagga2/dist/quagga.min.js"></script>
+  <!-- Firebase SDK (Compat para sincronización en tiempo real) -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
   <style>
     body { font-family: 'Inter', sans-serif; background: #f1f5f9; color: #0f172a; -webkit-tap-highlight-color: transparent; }
     .no-scrollbar::-webkit-scrollbar { display: none; }
@@ -35,7 +38,7 @@
           <path d="M68,45 L104,34 L104,46 L91,50 L91,92 L79,96 L79,54 L68,57 Z" fill="#ffffff"/>
         </svg>
         <!-- Letras ESQUIN-TEC -->
-        <svg viewBox="0 0 430 115" class="h-9 sm:h-11 w-auto max-w-[190px] sm:max-w-[240px]" aria-label="ESQUIN-TEC">
+        <svg viewBox="0 0 430 115" class="h-9 sm:h-11 w-auto max-w-[175px] sm:max-w-[240px]" aria-label="ESQUIN-TEC">
           <defs>
             <linearGradient id="metalGrad" x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stop-color="#ffffff"/>
@@ -44,12 +47,15 @@
               <stop offset="100%" stop-color="#ffffff"/>
             </linearGradient>
           </defs>
-          <!-- Órbita superior e inferior en TEC -->
           <path d="M292,33 C325,8 395,2 412,34 C418,46 413,60 403,70 C409,56 410,43 403,33 C389,14 333,18 303,36 Z" fill="#ffffff" stroke="#020617" stroke-width="2.5" stroke-linejoin="round"/>
           <path d="M283,56 C272,82 287,104 326,103 C352,102 377,89 390,74 L381,74 C367,86 346,94 326,94 C296,94 285,78 291,56 Z" fill="#ffffff" stroke="#020617" stroke-width="2.5" stroke-linejoin="round"/>
-          <!-- Texto ESQUIN-TEC -->
           <text x="8" y="74" font-family="'Arial Black', 'Impact', sans-serif" font-weight="900" font-size="47" letter-spacing="1" fill="url(#metalGrad)" stroke="#020617" stroke-width="3.5" paint-order="stroke fill">ESQUIN-TEC</text>
         </svg>
+        <!-- Indicador de sincronización en la nube -->
+        <button type="button" onclick="reconectarNube()" id="badge-nube" title="Estado de sincronización" class="inline-flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 border border-amber-200 shrink-0 cursor-pointer">
+          <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
+          <span class="hidden sm:inline">Conectando...</span>
+        </button>
       </div>
       <button onclick="abrirModalCorteDia()" class="text-xs bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold px-3.5 py-2.5 rounded-xl transition flex items-center gap-1.5 shadow-sm shrink-0">
         <i data-lucide="calculator" class="w-4 h-4"></i><span>Corte del Día</span>
@@ -89,7 +95,7 @@
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <h3 class="font-bold text-slate-800 text-lg flex items-center gap-2"><i data-lucide="history" class="w-5 h-5 text-blue-600"></i> Historial de Ventas Recientes</h3>
-            <span class="text-xs text-slate-500">Se descuenta automático del inventario</span>
+            <span class="text-xs text-slate-500">Sincronizado en la nube • Se descuenta automático del inventario</span>
           </div>
           <button onclick="abrirModalNuevaVenta()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm px-5 py-3 rounded-2xl shadow-sm transition flex items-center justify-center gap-2">
             <i data-lucide="plus-circle" class="w-5 h-5"></i> Registrar Venta
@@ -114,7 +120,7 @@
 
         <div class="flex flex-col md:flex-row gap-3">
           <div class="relative flex-1">
-            <input type="text" id="buscar-inventario" oninput="renderizarInventario()" placeholder="Buscar producto..." class="w-full pl-9 pr-4 py-2.5 bg-slate-100 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-slate-800 focus:bg-white">
+            <input type="text" id="buscar-inventario" oninput="renderizarInventario()" placeholder="Buscar producto o código..." class="w-full pl-9 pr-4 py-2.5 bg-slate-100 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-slate-800 focus:bg-white">
             <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-3"></i>
           </div>
           <div class="flex gap-2 overflow-x-auto no-scrollbar pb-1" id="filtros-cat-inventario"></div>
@@ -385,6 +391,7 @@
         <h3 class="font-bold text-slate-900 text-lg">Opciones de Datos</h3>
         <button onclick="cerrarModal('modal-reiniciar')" class="text-slate-400"><i data-lucide="x" class="w-5 h-5"></i></button>
       </div>
+      <p class="text-xs text-slate-500">Todos los datos se sincronizan automáticamente en la nube de Esquintec.</p>
       <button onclick="borrarTodoEnCero()" class="w-full py-3 px-4 bg-rose-50 text-rose-700 border border-rose-200 font-bold text-sm rounded-xl flex items-center justify-center gap-2"><i data-lucide="trash-2" class="w-4 h-4"></i> Borrar Todo (Empezar en Cero)</button>
     </div>
   </div>
@@ -445,11 +452,893 @@
           <div class="pointer-events-none absolute inset-x-6 top-1/2 -translate-y-1/2 h-16 border-2 border-blue-400/90 rounded-lg shadow-[0_0_0_9999px_rgba(2,6,23,0.45)] flex items-center">
             <div class="w-full h-0.5 bg-rose-500/90"></div>
           </div>
+        </div>
+        <p id="estado-escaner" class="text-xs text-center font-semibold text-blue-700">Coloca las barras dentro del recuadro</p>
+        <form onsubmit="enviarCodigoManual(event)" class="flex gap-2 pt-1 border-t border-slate-100">
+          <input type="text" id="input-codigo-manual" placeholder="O escribe / dispara pistola..." class="flex-1 px-3 py-2 bg-slate-100 border border-slate-200 rounded-xl text-xs font-mono">
+          <button type="submit" class="px-3.5 py-2 bg-slate-900 text-white font-bold text-xs rounded-xl">Usar</button>
+        </form>
+        <button type="button" onclick="cerrarEscaner()" class="w-full py-2.5 bg-slate-100 text-slate-700 font-bold text-xs rounded-xl">Cerrar Cámara</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // --- CONFIGURACIÓN FIREBASE FIRESTORE (ESQUIN-TEC) ---
+    const firebaseConfig = {
+      apiKey: "AIzaSyDJPIjjLCjXZPkTwNu_W1O_QmVUAH_amAY",
+      authDomain: "esquintec.firebaseapp.com",
+      projectId: "esquintec",
+      storageBucket: "esquintec.firebasestorage.app",
+      messagingSenderId: "233976572798",
+      appId: "1:233976572798:web:446744a3f3f3dbf3bc212f"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.firestore();
+
+    // Habilitar caché offline local para que siga operando si falla internet un momento
+    db.enablePersistence({ synchronizeTabs: true }).catch(() => {});
+
+    // Referencia al documento maestro sincronizado en tiempo real
+    const docTienda = db.collection('esquintec_app').doc('datos_principales');
+
+    const COLORES_PATIN = {
+      Grande: [
+        { nombre: 'Negro', hex: '#0f172a' },
+        { nombre: 'Gris', hex: '#64748b' }
+      ],
+      Chico: [
+        { nombre: 'Negro', hex: '#0f172a' },
+        { nombre: 'Rojo', hex: '#dc2626' },
+        { nombre: 'Azul', hex: '#2563eb' }
+      ]
+    };
+
+    let productos = [];
+    let ventas = [];
+    let patines = [];
+    let carrito = [];
+    let filtroCatInventario = 'Todas';
+    let tipoAjusteActual = 'sumar';
+    let vistaPatinActual = 'Apartados';
+    let filtroTamanoPatin = 'Todos';
+    let formPatinTamano = 'Grande';
+    let formPatinColor = 'Negro';
+    let formPatinOperacion = 'Venta';
+    let escanerActivo = false;
+    let modoEscaner = 'venta';
+    let lecturasBuffer = [];
+    let diaHistorialAbierto = null;
+    let nubeLista = false;
+    let unsubFirestore = null;
+
+    const $ = id => document.getElementById(id);
+    const formatoMoneda = n => new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(Number(n) || 0);
+    const hoyISO = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+    const horaActual = () => new Date().toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' });
+    const fechaBonita = iso => {
+      if (!iso) return '';
+      if (iso === hoyISO()) return 'Hoy';
+      const [y, m, d] = iso.split('-');
+      const f = new Date(Number(y), Number(m) - 1, Number(d));
+      return f.toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'short', year: 'numeric' });
+    };
+
+    function actualizarEstadoNube(estado) {
+      const badge = $('badge-nube');
+      if (!badge) return;
+      if (estado === 'ok') {
+        badge.className = 'inline-flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200 shrink-0';
+        badge.innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-500"></span><span class="hidden sm:inline">Nube Activa</span>';
+      } else if (estado === 'sync') {
+        badge.className = 'inline-flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-1 rounded-full bg-blue-100 text-blue-800 border border-blue-200 shrink-0';
+        badge.innerHTML = '<span class="w-2 h-2 rounded-full bg-blue-500 animate-ping"></span><span class="hidden sm:inline">Guardando...</span>';
+      } else {
+        badge.className = 'inline-flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-1 rounded-full bg-rose-100 text-rose-800 border border-rose-200 shrink-0 cursor-pointer';
+        badge.innerHTML = '<span class="w-2 h-2 rounded-full bg-rose-500"></span><span class="hidden sm:inline">Reintentar</span>';
+      }
+    }
+
+    function reconectarNube() {
+      actualizarEstadoNube('sync');
+      iniciarSincronizacionNube(true);
+    }
+
+    function toast(msg, tipo = 'ok') {
+      const colors = { ok: 'bg-slate-900 text-white border-slate-700', warn: 'bg-amber-500 text-slate-950 border-amber-600', err: 'bg-rose-600 text-white border-rose-700' };
+      const el = document.createElement('div');
+      el.className = `${colors[tipo] || colors.ok} border px-4 py-3 rounded-2xl shadow-lg text-xs sm:text-sm font-bold flex items-center gap-2 transition-all`;
+      el.textContent = msg;
+      $('toast-container').appendChild(el);
+      setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 250); }, 2800);
+    }
+
+    // Guardar en Firebase Firestore + respaldo local
+    async function guardarDatos() {
+      localStorage.setItem('esquintec_backup', JSON.stringify({ productos, ventas, patines }));
+      actualizarEstadoNube('sync');
+      try {
+        await docTienda.set({
+          productos,
+          ventas,
+          patines,
+          actualizadoEn: Date.now()
+        });
+        actualizarEstadoNube('ok');
+      } catch (e) {
+        console.error('Error guardando en Firestore:', e);
+        actualizarEstadoNube('err');
+        toast('Error al sincronizar con la nube. Revisa reglas de Firebase.', 'err');
+      }
+    }
+
+    // Escucha en tiempo real de todos los dispositivos
+    function iniciarSincronizacionNube(esReintento = false) {
+      if (unsubFirestore) {
+        try { unsubFirestore(); } catch (e) {}
+        unsubFirestore = null;
+      }
+
+      // Cargar respaldo local inmediato mientras conecta
+      if (!esReintento) {
+        try {
+          const local = JSON.parse(localStorage.getItem('esquintec_backup') || 'null');
+          if (local) {
+            productos = local.productos || [];
+            ventas = local.ventas || [];
+            patines = local.patines || [];
+            actualizarTodo();
+          }
+        } catch (e) {}
+      }
+
+      unsubFirestore = docTienda.onSnapshot(snap => {
+        if (snap.exists) {
+          const data = snap.data() || {};
+          productos = Array.isArray(data.productos) ? data.productos : [];
+          ventas = Array.isArray(data.ventas) ? data.ventas : [];
+          patines = Array.isArray(data.patines) ? data.patines : [];
+          localStorage.setItem('esquintec_backup', JSON.stringify({ productos, ventas, patines }));
+        } else if (!nubeLista) {
+          // Primera vez que se conecta: subir si había datos locales o crear documento vacío
+          docTienda.set({ productos, ventas, patines, actualizadoEn: Date.now() }).catch(() => {});
+        }
+        nubeLista = true;
+        actualizarEstadoNube('ok');
+        actualizarTodo();
+      }, err => {
+        console.warn('Aviso de sincronización Firestore:', err && err.message ? err.message : err);
+        actualizarEstadoNube('err');
+        if (err && err.code === 'permission-denied') {
+          toast('Permisos pendientes en Firebase. Toca "Reintentar" tras publicar Reglas.', 'warn');
+        }
+      });
+    }
+
+    // --- NAVEGACIÓN Y MODALES ---
+    function cambiarPestana(tab) {
+      document.querySelectorAll('.tab-content').forEach(s => s.classList.add('hidden'));
+      $(`tab-${tab}`).classList.remove('hidden');
+
+      document.querySelectorAll('.nav-btn-desk').forEach(b => {
+        b.className = 'nav-btn-desk flex items-center gap-2 px-5 py-2.5 rounded-xl font-bold text-sm transition text-slate-600 hover:bg-white/70';
+      });
+      const btnDesk = $(`nav-desk-${tab}`);
+      if (btnDesk) btnDesk.className = 'nav-btn-desk flex items-center gap-2 px-5 py-2.5 rounded-xl font-bold text-sm transition bg-slate-900 text-white shadow-xs';
+
+      document.querySelectorAll('.nav-btn-mob').forEach(b => {
+        b.className = 'nav-btn-mob relative flex-1 flex flex-col items-center py-1.5 rounded-2xl text-xs font-bold transition text-slate-500';
+      });
+      const btnMob = $(`nav-mob-${tab}`);
+      if (btnMob) btnMob.className = 'nav-btn-mob relative flex-1 flex flex-col items-center py-1.5 rounded-2xl text-xs font-extrabold transition bg-slate-900 text-white';
+
+      lucide.createIcons();
+    }
+
+    function abrirModal(id) { $(id).classList.remove('hidden'); }
+    function cerrarModal(id) { $(id).classList.add('hidden'); }
+
+    // --- 1. VENTAS ---
+    function llenarSelectProductosVenta() {
+      const sel = $('select-producto-venta');
+      const disponibles = productos.filter(p => Number(p.stock) > 0);
+      if (!disponibles.length) {
+        sel.innerHTML = '<option value="">No hay productos con stock disponible</option>';
+        return;
+      }
+      sel.innerHTML = disponibles.map(p => `<option value="${p.id}">${p.nombre} — ${formatoMoneda(p.precio)} (${p.stock} disp.)</option>`).join('');
+    }
+
+    function abrirModalNuevaVenta() {
+      carrito = [];
+      $('input-cantidad-venta').value = 1;
+      llenarSelectProductosVenta();
+      renderCarrito();
+      abrirModal('modal-nueva-venta');
+      lucide.createIcons();
+    }
+
+    function agregarDesdeSelectVenta() {
+      const id = $('select-producto-venta').value;
+      const cant = Math.max(1, parseInt($('input-cantidad-venta').value, 10) || 1);
+      const prod = productos.find(p => p.id === id);
+      if (!prod) return toast('Selecciona un producto válido.', 'warn');
+
+      const existente = carrito.find(i => i.id === prod.id);
+      const nuevaCant = (existente ? existente.cantidad : 0) + cant;
+      if (nuevaCant > prod.stock) return toast(`Solo hay ${prod.stock} unidades disponibles.`, 'warn');
+
+      if (existente) existente.cantidad = nuevaCant;
+      else carrito.push({ id: prod.id, nombre: prod.nombre, precio: Number(prod.precio), cantidad: cant });
+
+      $('input-cantidad-venta').value = 1;
+      renderCarrito();
+    }
+
+    function cambiarCantidadCarrito(idx, delta) {
+      const item = carrito[idx];
+      if (!item) return;
+      const prod = productos.find(p => p.id === item.id);
+      const maxStock = prod ? Number(prod.stock) : item.cantidad;
+      const sig = item.cantidad + delta;
+      if (sig <= 0) carrito.splice(idx, 1);
+      else if (sig > maxStock) return toast(`Máximo disponible: ${maxStock}`, 'warn');
+      else item.cantidad = sig;
+      renderCarrito();
+    }
+
+    function vaciarCarrito() { carrito = []; renderCarrito(); }
+
+    function renderCarrito() {
+      const cont = $('lista-carrito');
+      const btnVaciar = $('btn-vaciar-carrito');
+      const btnConfirmar = $('btn-confirmar-venta');
+      if (!carrito.length) {
+        cont.innerHTML = '<div class="text-center py-6 text-xs text-slate-400 border border-dashed border-slate-200 rounded-xl">Agrega productos o escanea un código de barras</div>';
+        $('total-carrito').textContent = '$0.00';
+        btnVaciar.classList.add('hidden');
+        btnConfirmar.disabled = true;
+        return;
+      }
+      btnVaciar.classList.remove('hidden');
+      btnConfirmar.disabled = false;
+      let total = 0;
+      cont.innerHTML = carrito.map((item, idx) => {
+        const sub = item.precio * item.cantidad;
+        total += sub;
+        return `
+          <div class="flex items-center justify-between gap-2 bg-slate-50 border border-slate-200 px-3.5 py-2.5 rounded-xl">
+            <div class="min-w-0">
+              <p class="font-bold text-slate-800 text-sm truncate">${item.nombre}</p>
+              <p class="text-xs text-slate-500">${formatoMoneda(item.precio)} c/u</p>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <button type="button" onclick="cambiarCantidadCarrito(${idx}, -1)" class="w-7 h-7 rounded-lg bg-white border border-slate-300 font-bold text-slate-700">-</button>
+              <span class="w-6 text-center font-extrabold text-sm">${item.cantidad}</span>
+              <button type="button" onclick="cambiarCantidadCarrito(${idx}, 1)" class="w-7 h-7 rounded-lg bg-white border border-slate-300 font-bold text-slate-700">+</button>
+              <span class="w-20 text-right font-extrabold text-sm text-slate-900">${formatoMoneda(sub)}</span>
+            </div>
+          </div>`;
+      }).join('');
+      $('total-carrito').textContent = formatoMoneda(total);
+    }
+
+    function confirmarVenta() {
+      if (!carrito.length) return;
+      let total = 0, piezas = 0;
+      carrito.forEach(item => {
+        total += item.precio * item.cantidad;
+        piezas += item.cantidad;
+        const prod = productos.find(p => p.id === item.id);
+        if (prod) prod.stock = Math.max(0, Number(prod.stock) - item.cantidad);
+      });
+
+      ventas.unshift({
+        id: 'V-' + Date.now(),
+        fecha: hoyISO(),
+        hora: horaActual(),
+        items: carrito.map(i => ({ ...i })),
+        total,
+        piezas
+      });
+
+      cerrarModal('modal-nueva-venta');
+      carrito = [];
+      guardarDatos();
+      actualizarTodo();
+      toast('Venta registrada y sincronizada');
+    }
+
+    function eliminarVenta(id) {
+      const idx = ventas.findIndex(v => v.id === id);
+      if (idx === -1) return;
+      const venta = ventas[idx];
+      (venta.items || []).forEach(item => {
+        const prod = productos.find(p => p.id === item.id);
+        if (prod) prod.stock = Number(prod.stock) + Number(item.cantidad);
+      });
+      ventas.splice(idx, 1);
+      guardarDatos();
+      actualizarTodo();
+      toast('Venta cancelada y stock devuelto', 'warn');
+    }
+
+    function renderizarVentas() {
+      const hoy = hoyISO();
+      const ventasHoy = ventas.filter(v => v.fecha === hoy);
+      const totalHoy = ventasHoy.reduce((acc, v) => acc + Number(v.total || 0), 0);
+      const piezasHoy = ventasHoy.reduce((acc, v) => acc + Number(v.piezas || 0), 0);
+
+      $('resumen-ventas-hoy').textContent = formatoMoneda(totalHoy);
+      $('resumen-tickets-hoy').textContent = ventasHoy.length;
+      $('resumen-piezas-hoy').textContent = piezasHoy;
+
+      const cont = $('lista-historial-ventas');
+      const recientes = ventas.slice(0, 25);
+      if (!recientes.length) {
+        cont.innerHTML = '<div class="text-center py-8 text-sm text-slate-400 border border-dashed border-slate-200 rounded-2xl">Aún no hay ventas registradas</div>';
+        return;
+      }
+
+      cont.innerHTML = recientes.map(v => {
+        const resumenItems = (v.items || []).map(i => `${i.cantidad}x ${i.nombre}`).join(', ');
+        return `
+          <div class="flex items-center justify-between gap-3 p-3.5 bg-slate-50 border border-slate-200/80 rounded-2xl">
+            <div class="min-w-0">
+              <div class="flex items-center gap-2">
+                <span class="text-[11px] font-extrabold px-2 py-0.5 rounded-md bg-blue-100 text-blue-800">${v.fecha === hoy ? 'Hoy' : v.fecha} • ${v.hora}</span>
+                <span class="text-xs text-slate-500 font-semibold">${v.piezas} pzas</span>
+              </div>
+              <p class="font-bold text-slate-800 text-sm mt-1 truncate">${resumenItems}</p>
+            </div>
+            <div class="flex items-center gap-2.5 shrink-0">
+              <span class="font-extrabold text-base text-slate-900">${formatoMoneda(v.total)}</span>
+              <button onclick="eliminarVenta('${v.id}')" title="Cancelar venta" class="p-2 text-slate-400 hover:text-rose-600 rounded-xl"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    // --- 2. INVENTARIO ---
+    function abrirModalProducto(id = null) {
+      $('prod-id').value = id || '';
+      if (id) {
+        const p = productos.find(x => x.id === id);
+        if (!p) return;
+        $('modal-prod-titulo').textContent = 'Editar Producto';
+        $('prod-nombre').value = p.nombre;
+        $('prod-codigo').value = p.codigo || '';
+        $('prod-categoria').value = p.categoria || 'Otros';
+        $('prod-precio').value = p.precio;
+        $('prod-stock').value = p.stock;
+      } else {
+        $('modal-prod-titulo').textContent = 'Agregar Producto';
+        $('prod-nombre').value = '';
+        $('prod-codigo').value = '';
+        $('prod-categoria').value = 'Micas';
+        $('prod-precio').value = '';
+        $('prod-stock').value = '';
+      }
+      abrirModal('modal-producto');
+      lucide.createIcons();
+    }
+
+    function guardarProducto(e) {
+      e.preventDefault();
+      const id = $('prod-id').value;
+      const nombre = $('prod-nombre').value.trim();
+      const codigo = $('prod-codigo').value.trim();
+      const categoria = $('prod-categoria').value;
+      const precio = parseFloat($('prod-precio').value) || 0;
+      const stock = parseInt($('prod-stock').value, 10) || 0;
+
+      if (!nombre) return;
+      if (id) {
+        const p = productos.find(x => x.id === id);
+        if (p) Object.assign(p, { nombre, codigo, categoria, precio, stock });
+        toast('Producto actualizado');
+      } else {
+        productos.unshift({ id: 'P-' + Date.now(), nombre, codigo, categoria, precio, stock });
+        toast('Producto agregado al inventario');
+      }
+      cerrarModal('modal-producto');
+      guardarDatos();
+      actualizarTodo();
+    }
+
+    function eliminarProducto(id) {
+      productos = productos.filter(p => p.id !== id);
+      guardarDatos();
+      actualizarTodo();
+      toast('Producto eliminado', 'warn');
+    }
+
+    function abrirAjusteStock(id) {
+      const p = productos.find(x => x.id === id);
+      if (!p) return;
+      $('ajuste-prod-id').value = p.id;
+      $('ajuste-prod-nombre').textContent = p.nombre;
+      $('ajuste-prod-actual').textContent = p.stock;
+      $('ajuste-cantidad').value = 5;
+      setTipoAjuste('sumar');
+      abrirModal('modal-ajuste-stock');
+    }
+
+    function setTipoAjuste(tipo) {
+      tipoAjusteActual = tipo;
+      $('btn-tipo-sumar').className = tipo === 'sumar'
+        ? 'py-2.5 rounded-xl font-bold text-xs border-2 border-blue-600 bg-blue-50 text-blue-900'
+        : 'py-2.5 rounded-xl font-semibold text-xs border border-slate-200 bg-slate-50 text-slate-600';
+      $('btn-tipo-restar').className = tipo === 'restar'
+        ? 'py-2.5 rounded-xl font-bold text-xs border-2 border-rose-600 bg-rose-50 text-rose-900'
+        : 'py-2.5 rounded-xl font-semibold text-xs border border-slate-200 bg-slate-50 text-slate-600';
+    }
+
+    function aplicarAjusteStock(e) {
+      e.preventDefault();
+      const id = $('ajuste-prod-id').value;
+      const cant = Math.max(1, parseInt($('ajuste-cantidad').value, 10) || 1);
+      const p = productos.find(x => x.id === id);
+      if (!p) return;
+      p.stock = tipoAjusteActual === 'sumar' ? Number(p.stock) + cant : Math.max(0, Number(p.stock) - cant);
+      cerrarModal('modal-ajuste-stock');
+      guardarDatos();
+      actualizarTodo();
+      toast('Existencias actualizadas');
+    }
+
+    function setFiltroCatInventario(cat) {
+      filtroCatInventario = cat;
+      renderizarInventario();
+    }
+
+    function renderizarInventario() {
+      const cats = ['Todas', 'Micas', 'Fundas', 'Accesorios', 'Celulares', 'Otros'];
+      $('filtros-cat-inventario').innerHTML = cats.map(c => `
+        <button onclick="setFiltroCatInventario('${c}')" class="px-3.5 py-2 rounded-xl text-xs font-bold shrink-0 transition ${filtroCatInventario === c ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">${c}</button>
+      `).join('');
+
+      const q = ($('buscar-inventario').value || '').toLowerCase().trim();
+      const filtrados = productos.filter(p => {
+        const okCat = filtroCatInventario === 'Todas' || p.categoria === filtroCatInventario;
+        const okBusq = !q || p.nombre.toLowerCase().includes(q) || (p.codigo || '').toLowerCase().includes(q);
+        return okCat && okBusq;
+      });
+
+      const bajos = productos.filter(p => Number(p.stock) <= 3).length;
+      $('resumen-inventario-texto').textContent = `${productos.length} productos registrados • ${productos.reduce((a, b) => a + Number(b.stock || 0), 0)} piezas totales`;
+
+      const bDesk = $('badge-stock-desk');
+      const bMob = $('badge-stock-mob');
+      if (bajos > 0) {
+        bDesk.textContent = bajos;
+        bDesk.classList.remove('hidden');
+        bMob.classList.remove('hidden');
+      } else {
+        bDesk.classList.add('hidden');
+        bMob.classList.add('hidden');
+      }
+
+      const grid = $('grid-inventario');
+      if (!filtrados.length) {
+        grid.innerHTML = '<div class="col-span-full text-center py-10 text-sm text-slate-400 bg-white rounded-2xl border border-dashed border-slate-200">No hay productos que mostrar</div>';
+        return;
+      }
+
+      grid.innerHTML = filtrados.map(p => {
+        const st = Number(p.stock);
+        const badgeStock = st === 0
+          ? 'bg-rose-100 text-rose-800 border-rose-200'
+          : st <= 3 ? 'bg-amber-100 text-amber-800 border-amber-200' : 'bg-emerald-100 text-emerald-800 border-emerald-200';
+        return `
+          <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200/80 flex flex-col justify-between gap-3">
+            <div>
+              <div class="flex items-start justify-between gap-2">
+                <span class="text-[11px] font-bold uppercase px-2.5 py-0.5 rounded-lg bg-slate-100 text-slate-600">${p.categoria}</span>
+                <span class="text-xs font-extrabold px-2.5 py-0.5 rounded-lg border ${badgeStock}">${st} en stock</span>
+              </div>
+              <h4 class="font-extrabold text-slate-900 text-base mt-2">${p.nombre}</h4>
+              ${p.codigo ? `<p class="text-[11px] font-mono text-slate-400 mt-0.5 flex items-center gap-1"><i data-lucide="barcode" class="w-3.5 h-3.5"></i> ${p.codigo}</p>` : ''}
+            </div>
+            <div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+              <span class="text-xl font-extrabold text-blue-600">${formatoMoneda(p.precio)}</span>
+              <div class="flex items-center gap-1.5">
+                <button onclick="abrirAjusteStock('${p.id}')" class="px-2.5 py-1.5 bg-slate-900 text-white text-xs font-bold rounded-xl">+/- Stock</button>
+                <button onclick="abrirModalProducto('${p.id}')" class="p-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
+                <button onclick="eliminarProducto('${p.id}')" class="p-2 bg-rose-50 hover:bg-rose-100 text-rose-600 rounded-xl"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+              </div>
+            </div>
+          </div>`;
+      }).join('');
+      lucide.createIcons();
+    }
+
+    // --- 3. PATINES ---
+    function abrirModalNuevoPatin() {
+      $('patin-num-nota').value = '';
+      $('patin-cliente-nombre').value = '';
+      $('patin-monto-venta').value = '';
+      $('patin-monto-deja').value = '';
+      $('patin-precio-total').value = '';
+      seleccionarTamanoForm('Grande');
+      seleccionarOperacionForm('Venta');
+      abrirModal('modal-patin');
+      lucide.createIcons();
+    }
+
+    function seleccionarTamanoForm(tam) {
+      formPatinTamano = tam;
+      ['Grande', 'Chico'].forEach(t => {
+        $(`btn-tamano-${t}`).className = t === tam
+          ? 'py-3 px-4 rounded-xl border-2 border-slate-900 bg-slate-900 text-white font-extrabold text-sm'
+          : 'py-3 px-4 rounded-xl border border-slate-200 bg-slate-50 text-slate-700 font-bold text-sm';
+      });
+      const cols = COLORES_PATIN[tam];
+      formPatinColor = cols[0].nombre;
+      renderOpcionesColorPatin();
+    }
+
+    function seleccionarColorForm(col) {
+      formPatinColor = col;
+      renderOpcionesColorPatin();
+    }
+
+    function renderOpcionesColorPatin() {
+      const cols = COLORES_PATIN[formPatinTamano] || [];
+      $('opciones-color-patin').innerHTML = cols.map(c => `
+        <button type="button" onclick="seleccionarColorForm('${c.nombre}')" class="py-2.5 px-3 rounded-xl border-2 text-xs font-bold flex items-center justify-center gap-2 ${formPatinColor === c.nombre ? 'border-slate-900 bg-slate-100 text-slate-900' : 'border-slate-200 bg-white text-slate-600'}">
+          <span class="w-3.5 h-3.5 rounded-full border border-slate-300" style="background:${c.hex}"></span> ${c.nombre}
+        </button>
+      `).join('');
+    }
+
+    function seleccionarOperacionForm(op) {
+      formPatinOperacion = op;
+      $('btn-op-Venta').className = op === 'Venta'
+        ? 'py-3 px-4 rounded-xl border-2 border-blue-600 bg-blue-50 text-blue-900 font-extrabold text-sm flex items-center justify-center gap-1.5'
+        : 'py-3 px-4 rounded-xl border border-slate-200 bg-slate-50 text-slate-700 font-bold text-sm flex items-center justify-center gap-1.5';
+      $('btn-op-Apartado').className = op === 'Apartado'
+        ? 'py-3 px-4 rounded-xl border-2 border-amber-500 bg-amber-50 text-amber-900 font-extrabold text-sm flex items-center justify-center gap-1.5'
+        : 'py-3 px-4 rounded-xl border border-slate-200 bg-slate-50 text-slate-700 font-bold text-sm flex items-center justify-center gap-1.5';
+
+      if (op === 'Venta') {
+        $('campos-venta-patin').classList.remove('hidden');
+        $('campos-apartado-patin').classList.add('hidden');
+        $('btn-submit-patin').textContent = 'Completar Venta';
+        $('btn-submit-patin').className = 'flex-1 py-3 bg-blue-600 text-white font-extrabold text-sm rounded-xl';
+      } else {
+        $('campos-venta-patin').classList.add('hidden');
+        $('campos-apartado-patin').classList.remove('hidden');
+        $('btn-submit-patin').textContent = 'Guardar Apartado';
+        $('btn-submit-patin').className = 'flex-1 py-3 bg-amber-400 text-slate-950 font-extrabold text-sm rounded-xl';
+      }
+    }
+
+    function guardarPatin(e) {
+      e.preventDefault();
+      const nota = $('patin-num-nota').value.trim();
+      const cliente = $('patin-cliente-nombre').value.trim();
+      if (!nota || !cliente) return;
+
+      const hoy = hoyISO();
+      const hora = horaActual();
+
+      if (formPatinOperacion === 'Venta') {
+        const monto = parseFloat($('patin-monto-venta').value) || 0;
+        if (monto <= 0) return toast('Ingresa el monto de la venta.', 'warn');
+        patines.unshift({
+          id: 'PT-' + Date.now(),
+          nota,
+          cliente,
+          tamano: formPatinTamano,
+          color: formPatinColor,
+          estado: 'Vendido',
+          precioTotal: monto,
+          abonado: monto,
+          fecha: hoy,
+          movimientos: [{ fecha: hoy, hora, monto, concepto: 'Venta directa' }]
+        });
+        toast('Venta de patín registrada');
+      } else {
+        const deja = parseFloat($('patin-monto-deja').value) || 0;
+        const total = parseFloat($('patin-precio-total').value) || 0;
+        if (deja <= 0 || total <= 0) return toast('Ingresa el anticipo y el precio total.', 'warn');
+        const liquidado = deja >= total;
+        patines.unshift({
+          id: 'PT-' + Date.now(),
+          nota,
+          cliente,
+          tamano: formPatinTamano,
+          color: formPatinColor,
+          estado: liquidado ? 'Vendido' : 'Apartado',
+          precioTotal: total,
+          abonado: deja,
+          fecha: hoy,
+          movimientos: [{ fecha: hoy, hora, monto: deja, concepto: liquidado ? 'Liquidación inicial' : 'Anticipo apartado' }]
+        });
+        toast(liquidado ? 'Patín liquidado por completo' : 'Apartado registrado');
+      }
+
+      cerrarModal('modal-patin');
+      guardarDatos();
+      actualizarTodo();
+    }
+
+    function abrirAbonoPatin(id) {
+      const p = patines.find(x => x.id === id);
+      if (!p) return;
+      $('abono-patin-id').value = p.id;
+      $('abono-patin-nombre').textContent = `Nota #${p.nota} — Patín ${p.tamano} (${p.color})`;
+      $('abono-patin-cliente').textContent = `Cliente: ${p.cliente}`;
+      $('abono-patin-acumulado').textContent = formatoMoneda(p.abonado);
+      const resta = Math.max(0, Number(p.precioTotal) - Number(p.abonado));
+      $('abono-patin-restante').textContent = `Resta por pagar: ${formatoMoneda(resta)}`;
+      $('abono-patin-restante').classList.remove('hidden');
+      $('abono-monto').value = '';
+      abrirModal('modal-abono-patin');
+      lucide.createIcons();
+    }
+
+    function guardarAbonoPatin(e) {
+      e.preventDefault();
+      const id = $('abono-patin-id').value;
+      const monto = parseFloat($('abono-monto').value) || 0;
+      const p = patines.find(x => x.id === id);
+      if (!p || monto <= 0) return;
+
+      p.abonado = Number(p.abonado) + monto;
+      p.movimientos = p.movimientos || [];
+      const liquidado = p.abonado >= Number(p.precioTotal);
+      p.movimientos.push({
+        fecha: hoyISO(),
+        hora: horaActual(),
+        monto,
+        concepto: liquidado ? 'Abono final (Liquidado)' : 'Abono a apartado'
+      });
+      if (liquidado) p.estado = 'Vendido';
+
+      cerrarModal('modal-abono-patin');
+      guardarDatos();
+      actualizarTodo();
+      toast(liquidado ? '¡Patín liquidado y pasado a Vendidos!' : 'Abono registrado');
+    }
+
+    function eliminarPatin(id) {
+      patines = patines.filter(p => p.id !== id);
+      guardarDatos();
+      actualizarTodo();
+      toast('Registro de patín eliminado', 'warn');
+    }
+
+    function setVistaPatin(v) {
+      vistaPatinActual = v;
+      $('vista-patin-Apartados').className = v === 'Apartados'
+        ? 'py-2.5 px-4 rounded-xl text-xs sm:text-sm font-extrabold bg-amber-400 text-slate-950 transition flex items-center justify-center gap-2'
+        : 'py-2.5 px-4 rounded-xl text-xs sm:text-sm font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition flex items-center justify-center gap-2';
+      $('vista-patin-Vendidos').className = v === 'Vendidos'
+        ? 'py-2.5 px-4 rounded-xl text-xs sm:text-sm font-extrabold bg-blue-600 text-white transition flex items-center justify-center gap-2'
+        : 'py-2.5 px-4 rounded-xl text-xs sm:text-sm font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition flex items-center justify-center gap-2';
+      renderizarPatines();
+    }
+
+    function setFiltroTamanoPatin(t) {
+      filtroTamanoPatin = t;
+      ['Todos', 'Grande', 'Chico'].forEach(x => {
+        $(`tamano-patin-${x}`).className = x === t
+          ? 'tamano-patin-btn px-3 py-2 rounded-xl text-xs font-bold bg-slate-900 text-white'
+          : 'tamano-patin-btn px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-600';
+      });
+      renderizarPatines();
+    }
+
+    function renderizarPatines() {
+      const totalRecaudado = patines.reduce((acc, p) => acc + Number(p.abonado || 0), 0);
+      const apartados = patines.filter(p => p.estado === 'Apartado');
+      const vendidos = patines.filter(p => p.estado === 'Vendido');
+
+      $('total-generado-patines').textContent = formatoMoneda(totalRecaudado);
+      $('resumen-conteo-patines').textContent = `${apartados.length} apartados • ${vendidos.length} vendidos`;
+      $('conteo-apartados-activos').textContent = apartados.length;
+
+      const estadoBuscado = vistaPatinActual === 'Apartados' ? 'Apartado' : 'Vendido';
+      const lista = patines.filter(p => {
+        const okEst = p.estado === estadoBuscado;
+        const okTam = filtroTamanoPatin === 'Todos' || p.tamano === filtroTamanoPatin;
+        return okEst && okTam;
+      });
+
+      const grid = $('grid-patines');
+      if (!lista.length) {
+        grid.innerHTML = `<div class="col-span-full text-center py-10 text-sm text-slate-400 bg-white rounded-2xl border border-dashed border-slate-200">No hay patines en "${vistaPatinActual}"</div>`;
+        return;
+      }
+
+      grid.innerHTML = lista.map(p => {
+        const resta = Math.max(0, Number(p.precioTotal) - Number(p.abonado));
+        const pct = Math.min(100, Math.round((Number(p.abonado) / Math.max(1, Number(p.precioTotal))) * 100));
+        return `
+          <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200/80 flex flex-col justify-between gap-3">
+            <div class="space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-extrabold px-2.5 py-1 rounded-lg bg-slate-900 text-white">Nota #${p.nota}</span>
+                <span class="text-xs font-bold px-2.5 py-0.5 rounded-lg ${p.estado === 'Apartado' ? 'bg-amber-100 text-amber-800' : 'bg-blue-100 text-blue-800'}">${p.estado}</span>
+              </div>
+              <div>
+                <h4 class="font-extrabold text-slate-900 text-base">${p.cliente}</h4>
+                <p class="text-xs font-semibold text-slate-500">Patín ${p.tamano} • Color ${p.color}</p>
+              </div>
+              <div class="bg-slate-50 p-3 rounded-xl border border-slate-200/70 space-y-1.5">
+                <div class="flex justify-between text-xs">
+                  <span class="text-slate-500">Pagado: <strong class="text-slate-900">${formatoMoneda(p.abonado)}</strong></span>
+                  <span class="text-slate-500">Total: <strong>${formatoMoneda(p.precioTotal)}</strong></span>
+                </div>
+                <div class="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
+                  <div class="h-full ${p.estado === 'Apartado' ? 'bg-amber-400' : 'bg-blue-600'}" style="width:${pct}%"></div>
+                </div>
+                ${p.estado === 'Apartado' ? `<p class="text-xs font-extrabold text-amber-700">Falta: ${formatoMoneda(resta)}</p>` : ''}
+              </div>
+            </div>
+            <div class="pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
+              ${p.estado === 'Apartado'
+                ? `<button onclick="abrirAbonoPatin('${p.id}')" class="flex-1 py-2.5 bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-xs rounded-xl flex items-center justify-center gap-1.5"><i data-lucide="plus-circle" class="w-4 h-4"></i> Abonar</button>`
+                : `<span class="text-xs font-bold text-emerald-700 flex items-center gap-1"><i data-lucide="check-circle-2" class="w-4 h-4"></i> Liquidado (${p.fecha})</span>`
+              }
+              <button onclick="eliminarPatin('${p.id}')" class="p-2 text-slate-400 hover:text-rose-600 rounded-xl"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+            </div>
+          </div>`;
+      }).join('');
+      lucide.createIcons();
+    }
+
+    // --- 4. HISTORIAL POR DÍA ---
+    function toggleDiaHistorial(fecha) {
+      diaHistorialAbierto = diaHistorialAbierto === fecha ? null : fecha;
+      renderizarHistorialDias();
+    }
+
+    function renderizarHistorialDias() {
+      const mapa = {};
+      const asegurarDia = f => {
+        if (!mapa[f]) mapa[f] = { fecha: f, totalTienda: 0, totalPatines: 0, eventos: [] };
+      };
+
+      ventas.forEach(v => {
+        asegurarDia(v.fecha);
+        mapa[v.fecha].totalTienda += Number(v.total || 0);
+        const desc = (v.items || []).map(i => `${i.cantidad}x ${i.nombre}`).join(', ');
+        mapa[v.fecha].eventos.push({ hora: v.hora, tipo: 'Tienda', desc, monto: Number(v.total || 0) });
+      });
+
+      patines.forEach(p => {
+        (p.movimientos || []).forEach(m => {
+          asegurarDia(m.fecha);
+          mapa[m.fecha].totalPatines += Number(m.monto || 0);
+          mapa[m.fecha].eventos.push({
+            hora: m.hora,
+            tipo: 'Patín',
+            desc: `Nota #${p.nota} (${p.cliente}) — ${m.concepto}`,
+            monto: Number(m.monto || 0)
+          });
+        });
+      });
+
+      const dias = Object.values(mapa).sort((a, b) => b.fecha.localeCompare(a.fecha));
+      const cont = $('lista-historial-dias');
+      if (!dias.length) {
+        cont.innerHTML = '<div class="text-center py-10 text-sm text-slate-400 border border-dashed border-slate-200 rounded-2xl">Aún no hay movimientos registrados en el historial</div>';
+        return;
+      }
+
+      cont.innerHTML = dias.map(d => {
+        const granTotal = d.totalTienda + d.totalPatines;
+        const abierto = diaHistorialAbierto === d.fecha;
+        return `
+          <div class="border border-slate-200 rounded-2xl overflow-hidden bg-slate-50/70">
+            <button onclick="toggleDiaHistorial('${d.fecha}')" class="w-full p-4 flex items-center justify-between gap-3 text-left hover:bg-slate-100/80 transition">
+              <div>
+                <p class="font-extrabold text-slate-900 text-sm sm:text-base capitalize">${fechaBonita(d.fecha)}</p>
+                <p class="text-xs text-slate-500 mt-0.5">${d.eventos.length} movimientos • Tienda: ${formatoMoneda(d.totalTienda)} • Patines: ${formatoMoneda(d.totalPatines)}</p>
+              </div>
+              <div class="flex items-center gap-3 shrink-0">
+                <span class="font-extrabold text-base sm:text-lg text-blue-700">${formatoMoneda(granTotal)}</span>
+                <i data-lucide="${abierto ? 'chevron-up' : 'chevron-down'}" class="w-5 h-5 text-slate-400"></i>
+              </div>
+            </button>
+            ${abierto ? `
+              <div class="px-4 pb-4 pt-2 border-t border-slate-200 bg-white space-y-2">
+                ${d.eventos.map(ev => `
+                  <div class="flex items-center justify-between gap-2 text-xs py-2 border-b border-slate-100 last:border-none">
+                    <div class="min-w-0">
+                      <span class="font-bold px-2 py-0.5 rounded-md ${ev.tipo === 'Tienda' ? 'bg-blue-100 text-blue-800' : 'bg-amber-100 text-amber-800'}">${ev.hora} • ${ev.tipo}</span>
+                      <p class="font-semibold text-slate-800 mt-1">${ev.desc}</p>
+                    </div>
+                    <span class="font-extrabold text-slate-900 shrink-0">${formatoMoneda(ev.monto)}</span>
+                  </div>
+                `).join('')}
+              </div>` : ''}
+          </div>`;
+      }).join('');
+      lucide.createIcons();
+    }
+
+    // --- CORTE DEL DÍA ---
+    let ultimoTextoCorte = '';
+    function abrirModalCorteDia() {
+      const hoy = hoyISO();
+      const ventasHoy = ventas.filter(v => v.fecha === hoy);
+      const totalTienda = ventasHoy.reduce((a, v) => a + Number(v.total || 0), 0);
+      const piezasTienda = ventasHoy.reduce((a, v) => a + Number(v.piezas || 0), 0);
+
+      const movsPatinesHoy = [];
+      patines.forEach(p => {
+        (p.movimientos || []).forEach(m => {
+          if (m.fecha === hoy) {
+            movsPatinesHoy.push({ hora: m.hora, desc: `Nota #${p.nota} (${p.cliente}) — ${m.concepto}`, monto: Number(m.monto || 0) });
+          }
+        });
+      });
+      const totalPatines = movsPatinesHoy.reduce((a, m) => a + m.monto, 0);
+      const granTotal = totalTienda + totalPatines;
+      const cantTotal = piezasTienda + movsPatinesHoy.length;
+
+      $('corte-fecha-texto').textContent = new Date().toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+      $('corte-gran-total').textContent = formatoMoneda(granTotal);
+      $('corte-cantidad-total').textContent = cantTotal;
+      $('corte-total-tienda').textContent = formatoMoneda(totalTienda);
+      $('corte-piezas-tienda').textContent = `${piezasTienda} piezas`;
+      $('corte-total-patines').textContent = formatoMoneda(totalPatines);
+      $('corte-movs-patines').textContent = `${movsPatinesHoy.length} movimientos`;
+
+      const detalle = $('corte-lista-detalle');
+      const lineas = [];
+      ventasHoy.forEach(v => {
+        const txt = (v.items || []).map(i => `${i.cantidad}x ${i.nombre}`).join(', ');
+        lineas.push({ hora: v.hora, tipo: 'Tienda', txt, monto: v.total });
+      });
+      movsPatinesHoy.forEach(m => {
+        lineas.push({ hora: m.hora, tipo: 'Patín', txt: m.desc, monto: m.monto });
+      });
+
+      if (!lineas.length) {
+        detalle.innerHTML = '<p class="text-xs text-slate-400 text-center py-4">Sin ventas registradas hoy</p>';
+      } else {
+        detalle.innerHTML = lineas.map(l => `
+          <div class="flex items-center justify-between gap-2 bg-slate-50 border border-slate-200 px-3 py-2 rounded-xl text-xs">
+            <div class="min-w-0">
+              <span class="font-bold text-slate-500">${l.hora} [${l.tipo}]</span>
+              <p class="font-semibold text-slate-800 truncate">${l.txt}</p>
+            </div>
+            <span class="font-extrabold text-slate-900 shrink-0">${formatoMoneda(l.monto)}</span>
+          </div>`).join('');
+      }
+
+      ultimoTextoCorte = `CORTE DEL DÍA — ESQUIN-TEC (${hoy})\nTotal del Día: ${formatoMoneda(granTotal)}\nTienda: ${formatoMoneda(totalTienda)} (${piezasTienda} pzas)\nPatines: ${formatoMoneda(totalPatines)} (${movsPatinesHoy.length} movs)`;
+      abrirModal('modal-corte-dia');
+      lucide.createIcons();
+    }
+
+    function copiarResumenCorte() {
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(ultimoTextoCorte).then(() => toast('Resumen copiado al portapapeles'));
+      }
+    }
+
+    function borrarTodoEnCero() {
+      productos = [];
+      ventas = [];
+      patines = [];
+      guardarDatos();
+      actualizarTodo();
+      cerrarModal('modal-reiniciar');
+      toast('Todos los datos fueron borrados en todos los dispositivos', 'warn');
+    }
+
     // --- ESCÁNER DE CÓDIGO DE BARRAS Y PISTOLA AUTOMÁTICA (SIN SONIDO) ---
     function agregarProductoPorCodigo(limpio) {
       const prod = productos.find(p => (p.codigo || '').trim() === limpio);
       if (!prod) return toast(`Código ${limpio} no está registrado en inventario.`, 'warn');
-      if (prod.stock <= 0) return toast(`${prod.nombre} está agotado.`, 'err');
+      if (Number(prod.stock) <= 0) return toast(`${prod.nombre} está agotado.`, 'err');
 
       if ($('modal-nueva-venta').classList.contains('hidden')) {
         carrito = [];
@@ -459,8 +1348,8 @@
       }
 
       const item = carrito.find(i => i.id === prod.id);
-      if ((item ? item.cantidad : 0) + 1 > prod.stock) return toast(`Solo hay ${prod.stock} disponibles.`, 'warn');
-      item ? item.cantidad++ : carrito.push({ id: prod.id, nombre: prod.nombre, precio: prod.precio, cantidad: 1 });
+      if ((item ? item.cantidad : 0) + 1 > Number(prod.stock)) return toast(`Solo hay ${prod.stock} disponibles.`, 'warn');
+      item ? item.cantidad++ : carrito.push({ id: prod.id, nombre: prod.nombre, precio: Number(prod.precio), cantidad: 1 });
       renderCarrito();
       toast(`+1 ${prod.nombre} agregado`);
     }
@@ -487,7 +1376,6 @@
       procesarCodigoEscaneado(val, false);
     }
 
-    // Detector automático para pistola escáner USB / Bluetooth en cualquier pantalla
     let pistolaBuffer = '', pistolaTimer = null;
     document.addEventListener('keydown', e => {
       const tag = (e.target && e.target.tagName) || '';
@@ -525,8 +1413,6 @@
     function abrirEscaner(modo) {
       modoEscaner = modo;
       lecturasBuffer = [];
-      ultimoCodigoLeido = '';
-      ultimoTiempoLeido = 0;
       $('input-codigo-manual').value = '';
       $('estado-escaner').textContent = 'Apunta al código de barras...';
       abrirModal('modal-escaner');
@@ -580,4 +1466,27 @@
         }
       });
     }
-// ... existing code ... -->
+
+    function cerrarEscaner() {
+      if (escanerActivo && typeof Quagga !== 'undefined') {
+        try { Quagga.stop(); } catch (e) {}
+      }
+      escanerActivo = false;
+      lecturasBuffer = [];
+      cerrarModal('modal-escaner');
+    }
+
+    function actualizarTodo() {
+      renderizarVentas();
+      renderizarInventario();
+      renderizarPatines();
+      renderizarHistorialDias();
+      lucide.createIcons();
+    }
+
+    // Arranque inicial
+    cambiarPestana('ventas');
+    iniciarSincronizacionNube();
+  </script>
+</body>
+</html>
