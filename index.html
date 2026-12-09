@@ -383,7 +383,6 @@
         <h3 class="font-bold text-slate-900 text-lg">Opciones de Datos</h3>
         <button onclick="cerrarModal('modal-reiniciar')" class="text-slate-400"><i data-lucide="x" class="w-5 h-5"></i></button>
       </div>
-      <button onclick="cargarDatosEjemplo(false)" class="w-full py-3 px-4 bg-slate-900 text-white font-semibold text-sm rounded-xl flex items-center justify-center gap-2"><i data-lucide="sparkles" class="w-4 h-4 text-amber-400"></i> Cargar Productos de Prueba</button>
       <button onclick="borrarTodoEnCero()" class="w-full py-3 px-4 bg-rose-50 text-rose-700 border border-rose-200 font-bold text-sm rounded-xl flex items-center justify-center gap-2"><i data-lucide="trash-2" class="w-4 h-4"></i> Borrar Todo (Empezar en Cero)</button>
     </div>
   </div>
@@ -467,7 +466,6 @@
         ventas = JSON.parse(localStorage.getItem(KEYS.VENTAS)) || [];
         patines = JSON.parse(localStorage.getItem(KEYS.PATINES)) || [];
       } catch (e) {}
-      if (!productos.length && !ventas.length && !patines.length) cargarDatosEjemplo(true);
       renderFiltrosCat();
       cambiarPestana('ventas');
       actualizarBadges();
@@ -969,21 +967,6 @@
     }
 
     // --- DATOS Y CORTE DEL DÍA ---
-    function cargarDatosEjemplo(silencioso) {
-      productos = [
-        { id: 'P-1', nombre: 'Mica Cristal Templado iPhone 13/14', categoria: 'Micas', precio: 80, stock: 18 },
-        { id: 'P-2', nombre: 'Mica Cerámica Privacidad Samsung', categoria: 'Micas', precio: 120, stock: 3 },
-        { id: 'P-3', nombre: 'Funda Silicona MagSafe', categoria: 'Fundas', precio: 150, stock: 12 },
-        { id: 'P-4', nombre: 'Cable USB-C Carga Rápida', categoria: 'Accesorios', precio: 100, stock: 15 },
-        { id: 'P-5', nombre: 'Cubo Cargador 20W', categoria: 'Accesorios', precio: 220, stock: 8 }
-      ];
-      ventas = []; patines = []; carrito = [];
-      guardarTodo();
-      cerrarModal('modal-reiniciar');
-      cambiarPestana(pestanaActual);
-      if (!silencioso) toast('Productos de prueba cargados.');
-    }
-
     function borrarTodoEnCero() {
       productos = []; ventas = []; patines = []; carrito = [];
       guardarTodo();
