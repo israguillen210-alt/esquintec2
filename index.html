@@ -165,13 +165,13 @@
         </div>
         <div id="lista-historial-dias" class="space-y-2.5"></div>
       </div>
-    </section>
 
-    <footer class="pt-10 pb-2 text-center">
-      <button onclick="abrirModal('modal-reiniciar')" class="text-[11px] text-slate-400 hover:text-slate-600 transition inline-flex items-center gap-1 px-3 py-1.5 rounded-lg">
-        <i data-lucide="settings" class="w-3 h-3"></i> Administración de datos
-      </button>
-    </footer>
+      <div class="pt-4 pb-2 text-center">
+        <button onclick="abrirAdminDatos()" class="text-xs text-slate-400 hover:text-slate-600 transition inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/60 border border-slate-200/70">
+          <i data-lucide="lock" class="w-3.5 h-3.5"></i> Administración de datos
+        </button>
+      </div>
+    </section>
   </main>
 
   <!-- Navegación Inferior Móvil -->
@@ -252,6 +252,12 @@
           <select id="prod-categoria" class="w-full p-3 bg-slate-50 border border-slate-300 rounded-xl text-sm">
             <option value="Micas">Micas</option>
             <option value="Fundas">Fundas</option>
+            <option value="Audífonos">Audífonos</option>
+            <option value="Tablets">Tablets</option>
+            <option value="Bocinas">Bocinas</option>
+            <option value="Cubo de Cargador">Cubo de Cargador</option>
+            <option value="Cable">Cable</option>
+            <option value="Cargador completo">Cargador completo</option>
             <option value="Accesorios">Accesorios</option>
             <option value="Celulares">Celulares</option>
             <option value="Otros">Otros</option>
@@ -400,11 +406,20 @@
   <div id="modal-reiniciar" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
     <div class="bg-white w-full max-w-sm rounded-2xl shadow-xl border border-slate-200 p-5 space-y-4">
       <div class="flex items-center justify-between">
-        <h3 class="font-bold text-slate-900 text-lg">Opciones de Datos</h3>
+        <h3 class="font-bold text-slate-900 text-lg flex items-center gap-2"><i data-lucide="shield-lock" class="w-5 h-5 text-slate-700"></i> Administración de Datos</h3>
         <button onclick="cerrarModal('modal-reiniciar')" class="text-slate-400"><i data-lucide="x" class="w-5 h-5"></i></button>
       </div>
-      <p class="text-xs text-slate-500">Todos los datos se sincronizan automáticamente en la nube de Esquintec.</p>
-      <button onclick="borrarTodoEnCero()" class="w-full py-3 px-4 bg-rose-50 text-rose-700 border border-rose-200 font-bold text-sm rounded-xl flex items-center justify-center gap-2"><i data-lucide="trash-2" class="w-4 h-4"></i> Borrar Todo (Empezar en Cero)</button>
+      <!-- Paso 1: Solicitar contraseña -->
+      <form id="form-pass-admin" onsubmit="verificarPassAdmin(event)" class="space-y-3">
+        <p class="text-xs text-slate-500">Ingresa la contraseña de administrador para desbloquear estas opciones.</p>
+        <input type="password" id="input-pass-admin" required placeholder="Contraseña..." class="w-full p-3 bg-slate-50 border border-slate-300 rounded-xl text-sm font-bold text-center tracking-widest">
+        <button type="submit" class="w-full py-3 bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm rounded-xl">Desbloquear</button>
+      </form>
+      <!-- Paso 2: Opciones desbloqueadas -->
+      <div id="panel-admin-desbloqueado" class="hidden space-y-3">
+        <p class="text-xs text-slate-500">Todos los datos se sincronizan automáticamente en la nube de Esquintec.</p>
+        <button onclick="borrarTodoEnCero()" class="w-full py-3 px-4 bg-rose-50 text-rose-700 border border-rose-200 font-bold text-sm rounded-xl flex items-center justify-center gap-2"><i data-lucide="trash-2" class="w-4 h-4"></i> Borrar Todo (Empezar en Cero)</button>
+      </div>
     </div>
   </div>
 
@@ -911,7 +926,7 @@
     }
 
     function renderizarInventario() {
-      const cats = ['Todas', 'Micas', 'Fundas', 'Accesorios', 'Celulares', 'Otros'];
+      const cats = ['Todas', 'Micas', 'Fundas', 'Audífonos', 'Tablets', 'Bocinas', 'Cubo de Cargador', 'Cable', 'Cargador completo', 'Accesorios', 'Celulares', 'Otros'];
       $('filtros-cat-inventario').innerHTML = cats.map(c => `
         <button onclick="setFiltroCatInventario('${c}')" class="px-3.5 py-2 rounded-xl text-xs font-bold shrink-0 transition ${filtroCatInventario === c ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">${c}</button>
       `).join('');
@@ -1363,6 +1378,30 @@
 
       abrirModal('modal-corte-dia');
       lucide.createIcons();
+    }
+
+    const PASS_ADMIN = 'esquintec2026';
+
+    function abrirAdminDatos() {
+      $('input-pass-admin').value = '';
+      $('form-pass-admin').classList.remove('hidden');
+      $('panel-admin-desbloqueado').classList.add('hidden');
+      abrirModal('modal-reiniciar');
+      lucide.createIcons();
+      setTimeout(() => $('input-pass-admin').focus(), 100);
+    }
+
+    function verificarPassAdmin(e) {
+      e.preventDefault();
+      const val = ($('input-pass-admin').value || '').trim();
+      if (val !== PASS_ADMIN) {
+        $('input-pass-admin').value = '';
+        toast('Contraseña incorrecta', 'err');
+        return;
+      }
+      $('form-pass-admin').classList.add('hidden');
+      $('panel-admin-desbloqueado').classList.remove('hidden');
+      toast('Acceso desbloqueado');
     }
 
     function borrarTodoEnCero() {
