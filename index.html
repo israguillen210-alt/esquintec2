@@ -1,0 +1,1094 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Esquintec</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <style>
+    body { font-family: 'Inter', sans-serif; background: #f1f5f9; color: #0f172a; -webkit-tap-highlight-color: transparent; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col pb-24 md:pb-8">
+
+  <div id="toast-container" class="fixed top-4 right-4 left-4 md:left-auto md:w-96 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Encabezado -->
+  <header class="bg-slate-100 text-slate-900 border-b border-slate-200 shadow-xs sticky top-0 z-30">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
+        <!-- Logo Cubo ET -->
+        <svg viewBox="0 0 120 120" class="w-10 h-10 sm:w-11 sm:h-11 shrink-0 drop-shadow-sm" aria-label="Logo Esquintec">
+          <polygon points="60,8 112,24 60,40 8,24" fill="#38bdf8"/>
+          <polygon points="8,24 60,40 60,112 8,94" fill="#00a8e8"/>
+          <polygon points="60,40 112,24 112,94 60,112" fill="#0284c7"/>
+          <polygon points="8,94 60,112 112,94 60,118" fill="#1e1b4b"/>
+          <path d="M16,35 L48,45 L48,56 L28,50 L28,60 L43,65 L28,69 L28,80 L48,86 L48,97 L16,87 Z" fill="#ffffff"/>
+          <polygon points="31,58 46,63 31,68" fill="#ffffff"/>
+          <path d="M68,45 L104,34 L104,46 L91,50 L91,92 L79,96 L79,54 L68,57 Z" fill="#ffffff"/>
+        </svg>
+        <!-- Letras ESQUIN-TEC -->
+        <svg viewBox="0 0 430 115" class="h-9 sm:h-11 w-auto max-w-[190px] sm:max-w-[240px]" aria-label="ESQUIN-TEC">
+          <defs>
+            <linearGradient id="metalGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#ffffff"/>
+              <stop offset="48%" stop-color="#f1f5f9"/>
+              <stop offset="52%" stop-color="#cbd5e1"/>
+              <stop offset="100%" stop-color="#ffffff"/>
+            </linearGradient>
+          </defs>
+          <!-- Órbita superior e inferior en TEC -->
+          <path d="M292,33 C325,8 395,2 412,34 C418,46 413,60 403,70 C409,56 410,43 403,33 C389,14 333,18 303,36 Z" fill="#ffffff" stroke="#020617" stroke-width="2.5" stroke-linejoin="round"/>
+          <path d="M283,56 C272,82 287,104 326,103 C352,102 377,89 390,74 L381,74 C367,86 346,94 326,94 C296,94 285,78 291,56 Z" fill="#ffffff" stroke="#020617" stroke-width="2.5" stroke-linejoin="round"/>
+          <!-- Texto ESQUIN-TEC -->
+          <text x="8" y="74" font-family="'Arial Black', 'Impact', sans-serif" font-weight="900" font-size="47" letter-spacing="1" fill="url(#metalGrad)" stroke="#020617" stroke-width="3.5" paint-order="stroke fill">ESQUIN-TEC</text>
+        </svg>
+      </div>
+      <button onclick="abrirModalCorteDia()" class="text-xs bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold px-3.5 py-2.5 rounded-xl transition flex items-center gap-1.5 shadow-sm shrink-0">
+        <i data-lucide="calculator" class="w-4 h-4"></i><span>Corte del Día</span>
+      </button>
+    </div>
+
+    <nav class="hidden md:block bg-slate-200/70 border-t border-slate-200">
+      <div class="max-w-6xl mx-auto px-4 flex gap-3 py-2">
+        <button onclick="cambiarPestana('ventas')" id="nav-desk-ventas" class="nav-btn-desk flex items-center gap-2 px-5 py-2.5 rounded-xl font-bold text-sm transition"><i data-lucide="shopping-cart" class="w-4 h-4"></i> 1. Ventas</button>
+        <button onclick="cambiarPestana('inventario')" id="nav-desk-inventario" class="nav-btn-desk flex items-center gap-2 px-5 py-2.5 rounded-xl font-bold text-sm transition"><i data-lucide="package" class="w-4 h-4"></i> 2. Inventario <span id="badge-stock-desk" class="hidden bg-rose-500 text-white text-xs px-2 py-0.5 rounded-full">0</span></button>
+        <button onclick="cambiarPestana('patines')" id="nav-desk-patines" class="nav-btn-desk flex items-center gap-2 px-5 py-2.5 rounded-xl font-bold text-sm transition"><i data-lucide="zap" class="w-4 h-4"></i> 3. Patines</button>
+        <button onclick="cambiarPestana('historial')" id="nav-desk-historial" class="nav-btn-desk flex items-center gap-2 px-5 py-2.5 rounded-xl font-bold text-sm transition"><i data-lucide="calendar-days" class="w-4 h-4"></i> 4. Historial</button>
+      </div>
+    </nav>
+  </header>
+
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-5">
+
+    <!-- 1. VENTAS -->
+    <section id="tab-ventas" class="tab-content space-y-6">
+      <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+        <div class="bg-slate-900 text-white p-4 rounded-2xl shadow-sm">
+          <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Vendido Hoy (Tienda)</span>
+          <p id="resumen-ventas-hoy" class="text-2xl sm:text-3xl font-extrabold text-blue-400 mt-0.5">$0.00</p>
+        </div>
+        <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200/80">
+          <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Ventas Hoy</span>
+          <p id="resumen-tickets-hoy" class="text-2xl sm:text-3xl font-extrabold text-slate-800 mt-0.5">0</p>
+        </div>
+        <div class="col-span-2 sm:col-span-1 bg-white p-4 rounded-2xl shadow-sm border border-slate-200/80">
+          <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Piezas Vendidas Hoy</span>
+          <p id="resumen-piezas-hoy" class="text-2xl sm:text-3xl font-extrabold text-slate-800 mt-0.5">0</p>
+        </div>
+      </div>
+
+      <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200/80 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h3 class="font-bold text-slate-800 text-lg flex items-center gap-2"><i data-lucide="history" class="w-5 h-5 text-blue-600"></i> Historial de Ventas Recientes</h3>
+            <span class="text-xs text-slate-500">Se descuenta automático del inventario</span>
+          </div>
+          <button onclick="abrirModalNuevaVenta()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm px-5 py-3 rounded-2xl shadow-sm transition flex items-center justify-center gap-2">
+            <i data-lucide="plus-circle" class="w-5 h-5"></i> Registrar Venta
+          </button>
+        </div>
+        <div id="lista-historial-ventas" class="space-y-2.5"></div>
+      </div>
+    </section>
+
+    <!-- 2. INVENTARIO -->
+    <section id="tab-inventario" class="tab-content hidden space-y-5">
+      <div class="bg-white p-4 sm:p-5 rounded-2xl shadow-sm border border-slate-200/80 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 class="font-bold text-slate-800 text-xl">Inventario de Productos</h2>
+            <p class="text-xs text-slate-500" id="resumen-inventario-texto">Cargando existencias...</p>
+          </div>
+          <button onclick="abrirModalProducto()" class="bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm px-5 py-3 rounded-2xl transition flex items-center justify-center gap-2 shadow-sm">
+            <i data-lucide="plus" class="w-5 h-5"></i> Agregar Producto
+          </button>
+        </div>
+
+        <div class="flex flex-col md:flex-row gap-3">
+          <div class="relative flex-1">
+            <input type="text" id="buscar-inventario" oninput="renderizarInventario()" placeholder="Buscar producto..." class="w-full pl-9 pr-4 py-2.5 bg-slate-100 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-slate-800 focus:bg-white">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-3"></i>
+          </div>
+          <div class="flex gap-2 overflow-x-auto no-scrollbar pb-1" id="filtros-cat-inventario"></div>
+        </div>
+      </div>
+      <div id="grid-inventario" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+    </section>
+
+    <!-- 3. PATINES -->
+    <section id="tab-patines" class="tab-content hidden space-y-5">
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div class="sm:col-span-2 bg-gradient-to-r from-slate-900 to-slate-800 text-white p-5 rounded-2xl shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div class="space-y-1">
+            <span class="text-xs font-bold uppercase tracking-wider text-blue-400">Total Recaudado en Patines</span>
+            <p class="text-3xl sm:text-4xl font-extrabold text-white" id="total-generado-patines">$0.00</p>
+            <p class="text-xs text-slate-300" id="resumen-conteo-patines">0 apartados • 0 vendidos</p>
+          </div>
+          <button onclick="abrirModalNuevoPatin()" class="bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-sm px-5 py-3.5 rounded-2xl shadow-md transition flex items-center justify-center gap-2 shrink-0">
+            <i data-lucide="plus-circle" class="w-5 h-5"></i> Registrar Patín
+          </button>
+        </div>
+        <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200/80 flex flex-col justify-center">
+          <span class="text-xs font-bold uppercase tracking-wider text-amber-600">Apartados Activos</span>
+          <p id="conteo-apartados-activos" class="text-3xl font-extrabold text-slate-900 mt-1">0</p>
+          <p class="text-xs text-slate-500 mt-0.5">Pendientes de liquidar</p>
+        </div>
+      </div>
+
+      <div class="bg-white p-3 rounded-2xl shadow-sm border border-slate-200/80 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+        <div class="grid grid-cols-2 gap-2 flex-1 max-w-md">
+          <button onclick="setVistaPatin('Apartados')" id="vista-patin-Apartados" class="py-2.5 px-4 rounded-xl text-xs sm:text-sm font-extrabold bg-amber-400 text-slate-950 transition flex items-center justify-center gap-2"><i data-lucide="clock" class="w-4 h-4"></i> Apartados</button>
+          <button onclick="setVistaPatin('Vendidos')" id="vista-patin-Vendidos" class="py-2.5 px-4 rounded-xl text-xs sm:text-sm font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition flex items-center justify-center gap-2"><i data-lucide="check-circle" class="w-4 h-4"></i> Ventas Completadas</button>
+        </div>
+        <div class="flex gap-2">
+          <button onclick="setFiltroTamanoPatin('Todos')" id="tamano-patin-Todos" class="tamano-patin-btn px-3 py-2 rounded-xl text-xs font-bold bg-slate-900 text-white">Todos</button>
+          <button onclick="setFiltroTamanoPatin('Grande')" id="tamano-patin-Grande" class="tamano-patin-btn px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-600">Grande</button>
+          <button onclick="setFiltroTamanoPatin('Chico')" id="tamano-patin-Chico" class="tamano-patin-btn px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-600">Chico</button>
+        </div>
+      </div>
+      <div id="grid-patines" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+    </section>
+
+    <!-- 4. HISTORIAL POR DÍA -->
+    <section id="tab-historial" class="tab-content hidden space-y-5">
+      <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200/80 space-y-4">
+        <div>
+          <h2 class="font-bold text-slate-800 text-xl flex items-center gap-2"><i data-lucide="calendar-days" class="w-6 h-6 text-blue-600"></i> Historial de Ventas por Día</h2>
+          <p class="text-xs text-slate-500 mt-0.5">Toca cualquier día para ver cuánto se vendió en total, qué artículos salieron y a qué hora exacta</p>
+        </div>
+        <div id="lista-historial-dias" class="space-y-2.5"></div>
+      </div>
+    </section>
+
+    <footer class="pt-10 pb-2 text-center">
+      <button onclick="abrirModal('modal-reiniciar')" class="text-[11px] text-slate-400 hover:text-slate-600 transition inline-flex items-center gap-1 px-3 py-1.5 rounded-lg">
+        <i data-lucide="settings" class="w-3 h-3"></i> Administración de datos
+      </button>
+    </footer>
+  </main>
+
+  <!-- Navegación Inferior Móvil -->
+  <nav class="md:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-slate-200 px-2 py-2 flex justify-around items-center z-40 shadow-[0_-4px_14px_rgba(0,0,0,0.06)]">
+    <button onclick="cambiarPestana('ventas')" id="nav-mob-ventas" class="nav-btn-mob flex-1 flex flex-col items-center py-1.5 rounded-2xl text-xs font-bold transition"><i data-lucide="shopping-cart" class="w-5 h-5 mb-1"></i><span>Ventas</span></button>
+    <button onclick="cambiarPestana('inventario')" id="nav-mob-inventario" class="nav-btn-mob relative flex-1 flex flex-col items-center py-1.5 rounded-2xl text-xs font-bold transition"><i data-lucide="package" class="w-5 h-5 mb-1"></i><span>Inventario</span><span id="badge-stock-mob" class="hidden absolute top-1.5 right-4 w-2.5 h-2.5 bg-rose-500 rounded-full"></span></button>
+    <button onclick="cambiarPestana('patines')" id="nav-mob-patines" class="nav-btn-mob flex-1 flex flex-col items-center py-1.5 rounded-2xl text-xs font-bold transition"><i data-lucide="zap" class="w-5 h-5 mb-1"></i><span>Patines</span></button>
+    <button onclick="cambiarPestana('historial')" id="nav-mob-historial" class="nav-btn-mob flex-1 flex flex-col items-center py-1.5 rounded-2xl text-xs font-bold transition"><i data-lucide="calendar-days" class="w-5 h-5 mb-1"></i><span>Historial</span></button>
+  </nav>
+
+  <!-- MODALES -->
+  <!-- Modal Nueva Venta -->
+  <div id="modal-nueva-venta" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-2xl rounded-2xl shadow-xl border border-slate-200 overflow-hidden max-h-[92vh] flex flex-col">
+      <div class="bg-slate-900 text-white px-5 py-4 flex items-center justify-between">
+        <h3 class="font-bold text-base flex items-center gap-2"><i data-lucide="shopping-cart" class="w-5 h-5 text-blue-400"></i> Registrar Venta</h3>
+        <button onclick="cerrarModal('modal-nueva-venta')" class="text-slate-400 hover:text-white p-1"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="p-5 overflow-y-auto space-y-5">
+        <div class="bg-slate-50 p-4 rounded-2xl border border-slate-200 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <label class="block text-xs font-bold uppercase text-slate-600">¿Qué producto se vendió?</label>
+            <button type="button" onclick="abrirEscaner('venta')" class="bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs px-3 py-1.5 rounded-xl flex items-center gap-1.5 shadow-xs">
+              <i data-lucide="scan-barcode" class="w-4 h-4"></i> Escanear Código
+            </button>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+            <select id="select-producto-venta" class="sm:col-span-7 p-3 bg-white border border-slate-300 rounded-xl text-sm font-semibold text-slate-800"></select>
+            <input type="number" id="input-cantidad-venta" min="1" value="1" class="sm:col-span-2 p-3 text-center bg-white border border-slate-300 rounded-xl text-sm font-extrabold">
+            <button type="button" onclick="agregarDesdeSelectVenta()" class="sm:col-span-3 py-3 px-4 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs rounded-xl flex items-center justify-center gap-1.5"><i data-lucide="plus" class="w-4 h-4"></i> Agregar</button>
+          </div>
+        </div>
+        <div class="space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold uppercase text-slate-500">Productos en esta venta</span>
+            <button type="button" onclick="vaciarCarrito()" id="btn-vaciar-carrito" class="hidden text-xs font-semibold text-rose-600">Limpiar todo</button>
+          </div>
+          <div id="lista-carrito" class="space-y-2 min-h-[90px] max-h-[32vh] overflow-y-auto pr-1"></div>
+        </div>
+        <div class="border-t border-slate-200 pt-4 space-y-3">
+          <div class="flex items-baseline justify-between">
+            <span class="text-slate-600 font-semibold">Total de la venta:</span>
+            <span id="total-carrito" class="text-3xl font-extrabold text-slate-900">$0.00</span>
+          </div>
+          <div class="flex gap-2.5">
+            <button type="button" onclick="cerrarModal('modal-nueva-venta')" class="py-3.5 px-5 bg-slate-100 text-slate-700 font-semibold text-sm rounded-2xl">Cancelar</button>
+            <button type="button" onclick="confirmarVenta()" id="btn-confirmar-venta" disabled class="flex-1 py-3.5 px-5 rounded-2xl font-bold text-base text-white bg-blue-600 hover:bg-blue-700 disabled:bg-slate-300 flex items-center justify-center gap-2"><i data-lucide="check-circle-2" class="w-5 h-5"></i> Confirmar Venta</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Producto -->
+  <div id="modal-producto" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-md rounded-2xl shadow-xl border border-slate-200 overflow-hidden">
+      <div class="bg-slate-900 text-white px-5 py-4 flex items-center justify-between">
+        <h3 id="modal-prod-titulo" class="font-bold text-base">Agregar Producto</h3>
+        <button onclick="cerrarModal('modal-producto')" class="text-slate-400 hover:text-white p-1"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form onsubmit="guardarProducto(event)" class="p-5 space-y-4">
+        <input type="hidden" id="prod-id">
+        <div>
+          <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Nombre del producto *</label>
+          <input type="text" id="prod-nombre" required class="w-full p-3 bg-slate-50 border border-slate-300 rounded-xl text-sm">
+        </div>
+        <div>
+          <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Código de Barras (Opcional)</label>
+          <div class="flex gap-2">
+            <input type="text" id="prod-codigo" placeholder="Escanea o escribe el código..." class="flex-1 p-3 bg-slate-50 border border-slate-300 rounded-xl text-sm font-mono">
+            <button type="button" onclick="abrirEscaner('producto')" class="px-3.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl flex items-center justify-center gap-1.5 text-xs font-bold shrink-0">
+              <i data-lucide="scan-barcode" class="w-4 h-4 text-blue-400"></i> Escanear
+            </button>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Categoría *</label>
+          <select id="prod-categoria" class="w-full p-3 bg-slate-50 border border-slate-300 rounded-xl text-sm">
+            <option value="Micas">Micas</option>
+            <option value="Fundas">Fundas</option>
+            <option value="Accesorios">Accesorios</option>
+            <option value="Celulares">Celulares</option>
+            <option value="Otros">Otros</option>
+          </select>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Precio ($) *</label>
+            <input type="number" id="prod-precio" step="0.50" min="0" required class="w-full p-3 bg-slate-50 border border-slate-300 rounded-xl text-sm font-bold">
+          </div>
+          <div>
+            <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Stock Inicial *</label>
+            <input type="number" id="prod-stock" min="0" required class="w-full p-3 bg-slate-50 border border-slate-300 rounded-xl text-sm font-bold">
+          </div>
+        </div>
+        <div class="pt-2 flex gap-2.5">
+          <button type="button" onclick="cerrarModal('modal-producto')" class="flex-1 py-3 bg-slate-100 text-slate-700 font-semibold text-sm rounded-xl">Cancelar</button>
+          <button type="submit" class="flex-1 py-3 bg-slate-900 text-white font-bold text-sm rounded-xl">Guardar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Ajuste Stock -->
+  <div id="modal-ajuste-stock" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-sm rounded-2xl shadow-xl border border-slate-200 overflow-hidden">
+      <div class="bg-slate-900 text-white px-5 py-4 flex items-center justify-between">
+        <h3 class="font-bold text-base">Actualizar Existencias</h3>
+        <button onclick="cerrarModal('modal-ajuste-stock')" class="text-slate-400 hover:text-white p-1"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form onsubmit="aplicarAjusteStock(event)" class="p-5 space-y-4">
+        <input type="hidden" id="ajuste-prod-id">
+        <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
+          <p id="ajuste-prod-nombre" class="font-bold text-slate-800 text-sm"></p>
+          <p class="text-xs text-slate-500 mt-0.5">Actual: <strong id="ajuste-prod-actual">0</strong> piezas</p>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" onclick="setTipoAjuste('sumar')" id="btn-tipo-sumar" class="py-2.5 rounded-xl font-bold text-xs border-2 border-blue-600 bg-blue-50 text-blue-900">+ Llegó mercancía</button>
+          <button type="button" onclick="setTipoAjuste('restar')" id="btn-tipo-restar" class="py-2.5 rounded-xl font-semibold text-xs border border-slate-200 bg-slate-50 text-slate-600">- Descontar</button>
+        </div>
+        <input type="number" id="ajuste-cantidad" min="1" value="5" required class="w-full p-3 text-center font-extrabold text-lg bg-slate-50 border border-slate-300 rounded-xl">
+        <button type="submit" class="w-full py-3 bg-slate-900 text-white font-bold text-sm rounded-xl">Aplicar Cambio</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Patín -->
+  <div id="modal-patin" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-md rounded-2xl shadow-xl border border-slate-200 overflow-hidden max-h-[92vh] flex flex-col">
+      <div class="bg-slate-900 text-white px-5 py-4 flex items-center justify-between">
+        <h3 class="font-bold text-base flex items-center gap-2"><i data-lucide="zap" class="w-5 h-5 text-amber-400"></i> Registrar Patín</h3>
+        <button onclick="cerrarModal('modal-patin')" class="text-slate-400 hover:text-white p-1"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form onsubmit="guardarPatin(event)" class="p-5 overflow-y-auto space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+          <div class="sm:col-span-4">
+            <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Núm. de Nota *</label>
+            <input type="text" id="patin-num-nota" required class="w-full p-3 bg-slate-50 border border-slate-300 rounded-xl text-sm font-bold">
+          </div>
+          <div class="sm:col-span-8">
+            <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Nombre del Cliente *</label>
+            <input type="text" id="patin-cliente-nombre" required class="w-full p-3 bg-slate-50 border border-slate-300 rounded-xl text-sm font-semibold">
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-bold uppercase text-slate-600 mb-2">1. Selecciona el Tamaño *</label>
+          <div class="grid grid-cols-2 gap-2.5">
+            <button type="button" onclick="seleccionarTamanoForm('Grande')" id="btn-tamano-Grande" class="py-3 px-4 rounded-xl border-2 border-slate-900 bg-slate-900 text-white font-extrabold text-sm">Grande</button>
+            <button type="button" onclick="seleccionarTamanoForm('Chico')" id="btn-tamano-Chico" class="py-3 px-4 rounded-xl border border-slate-200 bg-slate-50 text-slate-700 font-bold text-sm">Chico</button>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-bold uppercase text-slate-600 mb-2">2. Selecciona el Color *</label>
+          <div id="opciones-color-patin" class="grid grid-cols-3 gap-2"></div>
+        </div>
+        <div>
+          <label class="block text-xs font-bold uppercase text-slate-600 mb-2">3. Tipo de Operación *</label>
+          <div class="grid grid-cols-2 gap-2.5">
+            <button type="button" onclick="seleccionarOperacionForm('Venta')" id="btn-op-Venta" class="py-3 px-4 rounded-xl border-2 border-blue-600 bg-blue-50 text-blue-900 font-extrabold text-sm flex items-center justify-center gap-1.5"><i data-lucide="check-circle-2" class="w-4 h-4"></i> Venta</button>
+            <button type="button" onclick="seleccionarOperacionForm('Apartado')" id="btn-op-Apartado" class="py-3 px-4 rounded-xl border border-slate-200 bg-slate-50 text-slate-700 font-bold text-sm flex items-center justify-center gap-1.5"><i data-lucide="clock" class="w-4 h-4"></i> Apartado</button>
+          </div>
+        </div>
+        <div id="campos-venta-patin" class="bg-blue-50/60 p-3.5 rounded-xl border border-blue-200">
+          <label class="block text-xs font-bold uppercase text-blue-900 mb-1">Monto de la Venta ($) *</label>
+          <input type="number" id="patin-monto-venta" step="0.50" min="1" class="w-full p-3 bg-white border border-blue-300 rounded-xl text-base font-extrabold">
+        </div>
+        <div id="campos-apartado-patin" class="hidden space-y-3 bg-amber-50/70 p-3.5 rounded-xl border border-amber-200">
+          <div>
+            <label class="block text-xs font-bold uppercase text-amber-900 mb-1">¿Cuánto deja ahorita? ($) *</label>
+            <input type="number" id="patin-monto-deja" step="0.50" min="1" class="w-full p-3 bg-white border border-amber-300 rounded-xl text-base font-extrabold">
+          </div>
+          <div>
+            <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Precio total ($) *</label>
+            <input type="number" id="patin-precio-total" step="0.50" min="1" class="w-full p-2.5 bg-white border border-slate-300 rounded-xl text-sm font-semibold">
+          </div>
+        </div>
+        <div class="pt-2 flex gap-2.5">
+          <button type="button" onclick="cerrarModal('modal-patin')" class="flex-1 py-3 bg-slate-100 text-slate-700 font-semibold text-sm rounded-xl">Cancelar</button>
+          <button type="submit" id="btn-submit-patin" class="flex-1 py-3 bg-blue-600 text-white font-extrabold text-sm rounded-xl">Completar Venta</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Abono Patín -->
+  <div id="modal-abono-patin" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-sm rounded-2xl shadow-xl border border-slate-200 overflow-hidden">
+      <div class="bg-amber-400 text-slate-950 px-5 py-4 flex items-center justify-between">
+        <h3 class="font-extrabold text-base">Agregar Abono</h3>
+        <button onclick="cerrarModal('modal-abono-patin')" class="text-slate-800 p-1"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form onsubmit="guardarAbonoPatin(event)" class="p-5 space-y-4">
+        <input type="hidden" id="abono-patin-id">
+        <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
+          <p id="abono-patin-nombre" class="font-extrabold text-slate-900 text-sm"></p>
+          <p id="abono-patin-cliente" class="text-xs text-slate-600 font-semibold mt-0.5"></p>
+          <p class="text-xs text-blue-700 font-bold mt-1">Ha dejado: <span id="abono-patin-acumulado">$0.00</span></p>
+          <p id="abono-patin-restante" class="hidden text-xs text-amber-700 font-semibold mt-0.5"></p>
+        </div>
+        <input type="number" id="abono-monto" step="0.50" min="1" required placeholder="¿Cuánto deja ahora? ($)" class="w-full p-3.5 text-center font-extrabold text-xl bg-slate-50 border border-slate-300 rounded-xl">
+        <button type="submit" class="w-full py-3.5 bg-slate-900 text-white font-bold text-sm rounded-xl flex items-center justify-center gap-2"><i data-lucide="plus-circle" class="w-5 h-5 text-amber-400"></i> Guardar Abono</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Datos -->
+  <div id="modal-reiniciar" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-sm rounded-2xl shadow-xl border border-slate-200 p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="font-bold text-slate-900 text-lg">Opciones de Datos</h3>
+        <button onclick="cerrarModal('modal-reiniciar')" class="text-slate-400"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <button onclick="cargarDatosEjemplo(false)" class="w-full py-3 px-4 bg-slate-900 text-white font-semibold text-sm rounded-xl flex items-center justify-center gap-2"><i data-lucide="sparkles" class="w-4 h-4 text-amber-400"></i> Cargar Productos de Prueba</button>
+      <button onclick="borrarTodoEnCero()" class="w-full py-3 px-4 bg-rose-50 text-rose-700 border border-rose-200 font-bold text-sm rounded-xl flex items-center justify-center gap-2"><i data-lucide="trash-2" class="w-4 h-4"></i> Borrar Todo (Empezar en Cero)</button>
+    </div>
+  </div>
+
+  <!-- Modal Corte del Día -->
+  <div id="modal-corte-dia" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-lg rounded-2xl shadow-xl border border-slate-200 overflow-hidden max-h-[92vh] flex flex-col">
+      <div class="bg-slate-900 text-white px-5 py-4 flex items-center justify-between">
+        <div>
+          <h3 class="font-extrabold text-base flex items-center gap-2"><i data-lucide="calculator" class="w-5 h-5 text-amber-400"></i> Corte del Día — Esquintec</h3>
+          <p id="corte-fecha-texto" class="text-xs text-slate-400 mt-0.5"></p>
+        </div>
+        <button onclick="cerrarModal('modal-corte-dia')" class="text-slate-400 hover:text-white p-1"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="p-5 overflow-y-auto space-y-4">
+        <div class="bg-gradient-to-r from-slate-900 to-slate-800 text-white p-4 rounded-2xl flex items-center justify-between">
+          <div>
+            <span class="text-[11px] font-bold uppercase text-blue-400">Total del Día</span>
+            <p id="corte-gran-total" class="text-3xl font-extrabold text-white mt-0.5">$0.00</p>
+          </div>
+          <div class="text-right">
+            <span class="text-[11px] font-bold uppercase text-slate-400">Cantidad Total</span>
+            <p id="corte-cantidad-total" class="text-2xl font-extrabold text-amber-400 mt-0.5">0</p>
+            <span class="text-[11px] text-slate-400">artículos / movs.</span>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div class="bg-blue-50/80 border border-blue-200 p-3.5 rounded-xl">
+            <span class="text-[11px] font-bold uppercase text-blue-800">Ventas de Tienda</span>
+            <p id="corte-total-tienda" class="text-xl font-extrabold text-slate-900 mt-0.5">$0.00</p>
+            <p id="corte-piezas-tienda" class="text-xs text-blue-700 font-semibold mt-0.5">0 piezas</p>
+          </div>
+          <div class="bg-amber-50/80 border border-amber-200 p-3.5 rounded-xl">
+            <span class="text-[11px] font-bold uppercase text-amber-800">Patines Hoy</span>
+            <p id="corte-total-patines" class="text-xl font-extrabold text-slate-900 mt-0.5">$0.00</p>
+            <p id="corte-movs-patines" class="text-xs text-amber-700 font-semibold mt-0.5">0 movimientos</p>
+          </div>
+        </div>
+        <div class="space-y-2">
+          <h4 class="text-xs font-bold uppercase text-slate-500">Detalle de lo vendido hoy</h4>
+          <div id="corte-lista-detalle" class="space-y-2 max-h-56 overflow-y-auto pr-1"></div>
+        </div>
+        <button type="button" onclick="copiarResumenCorte()" class="w-full py-3 px-4 bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm rounded-xl flex items-center justify-center gap-2"><i data-lucide="copy" class="w-4 h-4 text-amber-400"></i> Copiar Corte</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Escáner Cámara -->
+  <div id="modal-escaner" class="hidden fixed inset-0 bg-slate-950/80 backdrop-blur-xs z-[60] flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-sm rounded-2xl shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="bg-slate-900 text-white px-5 py-3.5 flex items-center justify-between">
+        <h3 class="font-bold text-sm flex items-center gap-2"><i data-lucide="scan-barcode" class="w-4 h-4 text-blue-400"></i> Apunta al Código de Barras</h3>
+        <button type="button" onclick="cerrarEscaner()" class="text-slate-400 hover:text-white p-1"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="p-4 space-y-3">
+        <div id="lector-camara" class="w-full rounded-xl overflow-hidden bg-slate-900 min-h-[240px]"></div>
+        <p class="text-xs text-center text-slate-500">Centra el código de barras frente a la cámara</p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const KEYS = { PROD: 'esquintec_productos_v1', VENTAS: 'esquintec_ventas_v1', PATINES: 'esquintec_patines_v1' };
+    const CATEGORIAS = ['Todas', 'Micas', 'Fundas', 'Accesorios', 'Celulares', 'Otros'];
+    const COLORES_PATINES = {
+      Grande: [{ n: 'Rojo', h: '#dc2626', b: '#991b1b' }, { n: 'Negro', h: '#171717', b: '#000' }, { n: 'Blanco', h: '#fff', b: '#cbd5e1' }, { n: 'Azul', h: '#2563eb', b: '#1e40af' }, { n: 'Amarillo', h: '#facc15', b: '#ca8a04' }],
+      Chico: [{ n: 'Negro', h: '#171717', b: '#000' }, { n: 'Azul', h: '#2563eb', b: '#1e40af' }, { n: 'Verde', h: '#16a34a', b: '#166534' }, { n: 'Naranja', h: '#f97316', b: '#c2410c' }, { n: 'Rosa', h: '#ec4899', b: '#be185d' }, { n: 'Gris', h: '#64748b', b: '#334155' }]
+    };
+
+    let productos = [], ventas = [], patines = [], carrito = [];
+    let pestanaActual = 'ventas', filtroCatInv = 'Todas', vistaPatin = 'Apartados', filtroTamPatin = 'Todos', tipoAjuste = 'sumar';
+    let formTamano = 'Grande', formColor = 'Rojo', formOp = 'Venta', resumenCorteTxt = '', html5Scanner = null, modoEscaner = 'venta';
+    const $ = id => document.getElementById(id);
+    const moneda = v => '$' + Number(v || 0).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const abrirModal = id => $(id).classList.remove('hidden');
+    const cerrarModal = id => $(id).classList.add('hidden');
+
+    window.addEventListener('DOMContentLoaded', () => {
+      try {
+        productos = JSON.parse(localStorage.getItem(KEYS.PROD)) || [];
+        ventas = JSON.parse(localStorage.getItem(KEYS.VENTAS)) || [];
+        patines = JSON.parse(localStorage.getItem(KEYS.PATINES)) || [];
+      } catch (e) {}
+      if (!productos.length && !ventas.length && !patines.length) cargarDatosEjemplo(true);
+      renderFiltrosCat();
+      cambiarPestana('ventas');
+      actualizarBadges();
+    });
+
+    function guardarTodo() {
+      localStorage.setItem(KEYS.PROD, JSON.stringify(productos));
+      localStorage.setItem(KEYS.VENTAS, JSON.stringify(ventas));
+      localStorage.setItem(KEYS.PATINES, JSON.stringify(patines));
+      actualizarBadges();
+    }
+
+    function toast(msg, tipo = 'ok') {
+      const cls = { ok: 'bg-slate-900 text-white border-blue-500', warn: 'bg-amber-50 text-amber-950 border-amber-400', err: 'bg-rose-600 text-white border-rose-800' };
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto px-4 py-3 rounded-2xl shadow-lg border-l-4 text-xs sm:text-sm font-semibold transition-all ${cls[tipo]}`;
+      el.textContent = msg;
+      $('toast-container').appendChild(el);
+      setTimeout(() => { el.classList.add('opacity-0'); setTimeout(() => el.remove(), 250); }, 2500);
+    }
+
+    function actualizarBadges() {
+      const bajos = productos.filter(p => p.stock <= 3).length;
+      $('badge-stock-desk').textContent = bajos;
+      $('badge-stock-desk').classList.toggle('hidden', bajos === 0);
+      $('badge-stock-mob').classList.toggle('hidden', bajos === 0);
+    }
+
+    function cambiarPestana(tab) {
+      pestanaActual = tab;
+      document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+      $(`tab-${tab}`).classList.remove('hidden');
+
+      document.querySelectorAll('.nav-btn-desk').forEach(b => b.className = 'nav-btn-desk flex items-center gap-2 px-5 py-2.5 rounded-xl font-bold text-sm transition text-slate-600 hover:bg-white/80');
+      $(`nav-desk-${tab}`).className = 'nav-btn-desk flex items-center gap-2 px-5 py-2.5 rounded-xl font-bold text-sm transition bg-blue-600 text-white shadow-xs';
+
+      document.querySelectorAll('.nav-btn-mob').forEach(b => b.className = 'nav-btn-mob relative flex-1 flex flex-col items-center py-1.5 rounded-2xl text-xs font-bold transition text-slate-500');
+      $(`nav-mob-${tab}`).className = 'nav-btn-mob relative flex-1 flex flex-col items-center py-1.5 rounded-2xl text-xs font-bold transition text-blue-600 bg-blue-50';
+
+      if (tab === 'ventas') renderVentas();
+      if (tab === 'inventario') renderInventario();
+      if (tab === 'patines') renderPatines();
+      if (tab === 'historial') renderHistorialPorDia();
+      lucide.createIcons();
+    }
+
+    // --- 1. VENTAS ---
+    function abrirModalNuevaVenta() {
+      const disp = productos.filter(p => p.stock > 0);
+      $('select-producto-venta').innerHTML = disp.length
+        ? disp.map(p => `<option value="${p.id}">${p.nombre} — ${moneda(p.precio)} (Disp: ${p.stock})</option>`).join('')
+        : `<option value="">Sin productos disponibles</option>`;
+      $('input-cantidad-venta').value = 1;
+      renderCarrito();
+      abrirModal('modal-nueva-venta');
+      lucide.createIcons();
+    }
+
+    function agregarDesdeSelectVenta() {
+      const id = $('select-producto-venta').value;
+      const cant = parseInt($('input-cantidad-venta').value, 10);
+      const prod = productos.find(p => p.id === id);
+      if (!prod || isNaN(cant) || cant <= 0) return toast('Selecciona un producto y cantidad válida.', 'warn');
+
+      const item = carrito.find(i => i.id === id);
+      if ((item ? item.cantidad : 0) + cant > prod.stock) return toast(`Solo hay ${prod.stock} disponibles.`, 'warn');
+
+      item ? (item.cantidad += cant) : carrito.push({ id: prod.id, nombre: prod.nombre, precio: prod.precio, cantidad: cant });
+      $('input-cantidad-venta').value = 1;
+      renderCarrito();
+    }
+
+    function actualizarCantCarrito(id, val) {
+      const prod = productos.find(p => p.id === id);
+      const idx = carrito.findIndex(i => i.id === id);
+      const cant = parseInt(val, 10);
+      if (!prod || idx === -1) return;
+      if (isNaN(cant) || cant <= 0) carrito.splice(idx, 1);
+      else if (cant > prod.stock) { toast(`Máximo: ${prod.stock}`, 'warn'); carrito[idx].cantidad = prod.stock; }
+      else carrito[idx].cantidad = cant;
+      renderCarrito();
+    }
+
+    function vaciarCarrito() { carrito = []; renderCarrito(); }
+
+    function renderCarrito() {
+      $('btn-confirmar-venta').disabled = carrito.length === 0;
+      $('btn-vaciar-carrito').classList.toggle('hidden', carrito.length === 0);
+      if (!carrito.length) {
+        $('lista-carrito').innerHTML = `<div class="text-center py-8 text-slate-400 text-sm">Selecciona un producto arriba y dale en Agregar.</div>`;
+        $('total-carrito').textContent = '$0.00';
+        return;
+      }
+      let total = 0;
+      $('lista-carrito').innerHTML = carrito.map(i => {
+        total += i.precio * i.cantidad;
+        return `<div class="flex items-center justify-between gap-2 bg-slate-50 p-3 rounded-xl border border-slate-200/80">
+          <div class="min-w-0 flex-1"><p class="font-bold text-slate-800 text-sm truncate">${i.nombre}</p><p class="text-xs text-slate-500">${moneda(i.precio)} c/u</p></div>
+          <div class="flex items-center gap-1">
+            <button type="button" onclick="actualizarCantCarrito('${i.id}', ${i.cantidad - 1})" class="w-8 h-8 rounded-lg bg-white border border-slate-300 font-bold">-</button>
+            <input type="number" value="${i.cantidad}" onchange="actualizarCantCarrito('${i.id}', this.value)" class="w-11 text-center font-bold text-sm bg-white border border-slate-200 rounded-lg py-1">
+            <button type="button" onclick="actualizarCantCarrito('${i.id}', ${i.cantidad + 1})" class="w-8 h-8 rounded-lg bg-white border border-slate-300 font-bold">+</button>
+          </div>
+          <p class="font-extrabold text-slate-900 text-sm min-w-[70px] text-right">${moneda(i.precio * i.cantidad)}</p>
+        </div>`;
+      }).join('');
+      $('total-carrito').textContent = moneda(total);
+    }
+
+    function confirmarVenta() {
+      if (!carrito.length) return;
+      let total = 0, piezas = 0;
+      for (const i of carrito) {
+        const p = productos.find(x => x.id === i.id);
+        if (!p || p.stock < i.cantidad) return toast(`Stock insuficiente de ${i.nombre}.`, 'err');
+      }
+      carrito.forEach(i => {
+        productos.find(x => x.id === i.id).stock -= i.cantidad;
+        total += i.precio * i.cantidad;
+        piezas += i.cantidad;
+      });
+      ventas.unshift({ id: 'V-' + Date.now().toString().slice(-5), fechaISO: new Date().toISOString(), items: [...carrito], total, piezas });
+      carrito = [];
+      guardarTodo();
+      cerrarModal('modal-nueva-venta');
+      renderVentas();
+      toast(`¡Venta por ${moneda(total)} registrada!`);
+    }
+
+    function renderVentas() {
+      const hoy = new Date().toLocaleDateString('es-MX');
+      let tHoy = 0, tickHoy = 0, pHoy = 0;
+      ventas.forEach(v => { if (new Date(v.fechaISO).toLocaleDateString('es-MX') === hoy) { tHoy += v.total; tickHoy++; pHoy += v.piezas; } });
+      $('resumen-ventas-hoy').textContent = moneda(tHoy);
+      $('resumen-tickets-hoy').textContent = tickHoy;
+      $('resumen-piezas-hoy').textContent = pHoy;
+
+      $('lista-historial-ventas').innerHTML = ventas.length ? ventas.slice(0, 20).map(v => {
+        const d = new Date(v.fechaISO);
+        return `<div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/70 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <div class="flex items-center gap-2 mb-1"><span class="text-[11px] font-bold bg-slate-200 text-slate-700 px-2 py-0.5 rounded-md">${v.id}</span><span class="text-xs text-slate-500">${d.toLocaleDateString('es-MX', { day: '2-digit', month: 'short' })} • ${d.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' })}</span></div>
+            <p class="text-sm font-medium text-slate-800">${v.items.map(i => `${i.cantidad}x ${i.nombre}`).join(', ')}</p>
+          </div>
+          <div class="sm:text-right"><p class="font-extrabold text-blue-700 text-base">${moneda(v.total)}</p><p class="text-[11px] text-slate-400">${v.piezas} pieza(s)</p></div>
+        </div>`;
+      }).join('') : `<p class="text-center py-6 text-slate-400 text-sm">Aún no hay ventas registradas hoy.</p>`;
+    }
+
+    function renderHistorialPorDia() {
+      const diasMap = {};
+      const obtenerClaveDia = iso => {
+        const d = new Date(iso);
+        const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        const label = d.toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+        return { key, label, hora: d.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' }), ts: d.getTime() };
+      };
+
+      ventas.forEach(v => {
+        const info = obtenerClaveDia(v.fechaISO);
+        diasMap[info.key] = diasMap[info.key] || { label: info.label, total: 0, piezas: 0, movs: [] };
+        diasMap[info.key].total += v.total;
+        diasMap[info.key].piezas += v.piezas;
+        diasMap[info.key].movs.push({
+          hora: info.hora, ts: info.ts, tipo: 'Tienda',
+          desc: v.items.map(i => `${i.cantidad}x ${i.nombre}`).join(', '),
+          monto: v.total
+        });
+      });
+
+      patines.forEach(p => p.abonos.forEach(a => {
+        const info = obtenerClaveDia(a.fechaISO);
+        diasMap[info.key] = diasMap[info.key] || { label: info.label, total: 0, piezas: 0, movs: [] };
+        diasMap[info.key].total += a.monto;
+        diasMap[info.key].piezas += 1;
+        diasMap[info.key].movs.push({
+          hora: info.hora, ts: info.ts, tipo: `Patín (Nota #${p.numNota})`,
+          desc: `Patín ${p.tamano} ${p.color} • ${p.clienteNombre}`,
+          monto: a.monto
+        });
+      }));
+
+      const diasOrdenados = Object.entries(diasMap).sort((a, b) => b[0].localeCompare(a[0]));
+      $('lista-historial-dias').innerHTML = diasOrdenados.length ? diasOrdenados.map(([key, dia]) => {
+        dia.movs.sort((a, b) => b.ts - a.ts);
+        return `<details class="group bg-slate-50 rounded-2xl border border-slate-200/80 overflow-hidden">
+          <summary class="list-none cursor-pointer p-4 flex items-center justify-between gap-3 hover:bg-slate-100/80 transition">
+            <div>
+              <p class="font-extrabold text-slate-900 text-sm capitalize">${dia.label}</p>
+              <p class="text-xs text-slate-500 mt-0.5">${dia.movs.length} movimiento(s) • ${dia.piezas} artículo(s)</p>
+            </div>
+            <div class="flex items-center gap-2.5">
+              <span class="font-extrabold text-blue-700 text-base sm:text-lg">${moneda(dia.total)}</span>
+              <i data-lucide="chevron-down" class="w-4 h-4 text-slate-400 transition-transform group-open:rotate-180"></i>
+            </div>
+          </summary>
+          <div class="px-4 pb-4 pt-2 border-t border-slate-200/70 space-y-2 bg-white">
+            ${dia.movs.map(m => `<div class="flex items-start justify-between gap-2 py-2 border-b border-slate-100 last:border-0 text-xs">
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5 mb-0.5">
+                  <span class="font-bold px-2 py-0.5 rounded-md bg-slate-100 text-slate-700">${m.hora}</span>
+                  <span class="font-bold text-blue-700">${m.tipo}</span>
+                </div>
+                <p class="text-slate-800 font-medium">${m.desc}</p>
+              </div>
+              <span class="font-extrabold text-slate-900 shrink-0">${moneda(m.monto)}</span>
+            </div>`).join('')}
+          </div>
+        </details>`;
+      }).join('') : `<p class="text-center py-6 text-slate-400 text-sm">Aún no hay días con ventas registradas.</p>`;
+      lucide.createIcons();
+    }
+
+    // --- 2. INVENTARIO ---
+    function renderFiltrosCat() {
+      $('filtros-cat-inventario').innerHTML = CATEGORIAS.map(c =>
+        `<button onclick="filtroCatInv='${c}';renderFiltrosCat();renderInventario()" class="px-3.5 py-2 rounded-xl text-xs shrink-0 ${filtroCatInv === c ? 'font-bold bg-slate-900 text-white' : 'font-semibold bg-slate-100 text-slate-600'}">${c}</button>`
+      ).join('');
+    }
+
+    function renderInventario() {
+      const txt = $('buscar-inventario').value.toLowerCase().trim();
+      $('resumen-inventario-texto').textContent = `${productos.length} artículos • ${productos.reduce((a, p) => a + p.stock, 0)} piezas totales`;
+      const filtrados = productos.filter(p => (p.nombre.toLowerCase().includes(txt) || (p.codigo || '').toLowerCase().includes(txt)) && (filtroCatInv === 'Todas' || p.categoria === filtroCatInv));
+
+      $('grid-inventario').innerHTML = filtrados.length ? filtrados.map(p => {
+        const badge = p.stock === 0 ? ['bg-rose-100 text-rose-700 border-rose-200', 'Agotado (0)']
+          : p.stock <= 3 ? ['bg-amber-100 text-amber-800 border-amber-200', `Pocas (${p.stock})`]
+          : ['bg-blue-50 text-blue-700 border-blue-200', `${p.stock} disp.`];
+        return `<div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200/80 flex flex-col justify-between gap-3.5">
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-1">
+              <div class="flex items-center gap-1.5">
+                <span class="text-[11px] font-bold uppercase px-2.5 py-0.5 rounded-lg bg-slate-100 text-slate-600">${p.categoria}</span>
+                ${p.codigo ? `<span class="text-[10px] font-mono px-2 py-0.5 rounded-md bg-slate-900 text-slate-200">${p.codigo}</span>` : ''}
+              </div>
+              <span class="text-xs font-bold px-2.5 py-0.5 rounded-full border ${badge[0]}">${badge[1]}</span>
+            </div>
+            <div class="flex items-start justify-between gap-2 mt-1.5">
+              <h3 class="font-bold text-slate-900 text-base leading-snug">${p.nombre}</h3>
+              <span class="font-extrabold text-lg text-slate-900 shrink-0">${moneda(p.precio)}</span>
+            </div>
+          </div>
+          <div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5">
+              <button onclick="cambioStock('${p.id}', -1)" class="w-9 h-9 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 font-extrabold">-1</button>
+              <button onclick="cambioStock('${p.id}', 1)" class="w-9 h-9 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 font-extrabold">+1</button>
+              <button onclick="abrirAjusteStock('${p.id}')" class="px-2.5 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">+/- Varios</button>
+            </div>
+            <div class="flex items-center gap-1">
+              <button onclick="abrirModalProducto('${p.id}')" class="p-2 text-slate-500 hover:bg-slate-100 rounded-xl"><i data-lucide="pencil" class="w-4 h-4"></i></button>
+              <button onclick="eliminarProducto('${p.id}')" class="p-2 text-rose-500 hover:bg-rose-50 rounded-xl"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+            </div>
+          </div>
+        </div>`;
+      }).join('') : `<div class="col-span-full bg-white p-10 rounded-2xl border border-slate-200 text-center text-slate-400 text-sm">No se encontraron productos.</div>`;
+      lucide.createIcons();
+    }
+
+    function cambioStock(id, delta) {
+      const p = productos.find(x => x.id === id);
+      if (!p || p.stock + delta < 0) return toast('El stock ya está en 0.', 'warn');
+      p.stock += delta;
+      guardarTodo();
+      renderInventario();
+      toast(`${p.nombre}: ${p.stock} piezas.`);
+    }
+
+    function abrirAjusteStock(id) {
+      const p = productos.find(x => x.id === id);
+      if (!p) return;
+      $('ajuste-prod-id').value = p.id;
+      $('ajuste-prod-nombre').textContent = p.nombre;
+      $('ajuste-prod-actual').textContent = p.stock;
+      $('ajuste-cantidad').value = 5;
+      setTipoAjuste('sumar');
+      abrirModal('modal-ajuste-stock');
+    }
+
+    function setTipoAjuste(tipo) {
+      tipoAjuste = tipo;
+      $('btn-tipo-sumar').className = tipo === 'sumar' ? 'py-2.5 rounded-xl font-bold text-xs border-2 border-blue-600 bg-blue-50 text-blue-900' : 'py-2.5 rounded-xl font-semibold text-xs border border-slate-200 bg-slate-50 text-slate-600';
+      $('btn-tipo-restar').className = tipo === 'restar' ? 'py-2.5 rounded-xl font-bold text-xs border-2 border-rose-600 bg-rose-50 text-rose-900' : 'py-2.5 rounded-xl font-semibold text-xs border border-slate-200 bg-slate-50 text-slate-600';
+    }
+
+    function aplicarAjusteStock(e) {
+      e.preventDefault();
+      const p = productos.find(x => x.id === $('ajuste-prod-id').value);
+      const cant = parseInt($('ajuste-cantidad').value, 10);
+      if (!p || isNaN(cant) || cant <= 0) return;
+      p.stock = tipoAjuste === 'sumar' ? p.stock + cant : Math.max(0, p.stock - cant);
+      guardarTodo();
+      cerrarModal('modal-ajuste-stock');
+      renderInventario();
+      toast(`Stock actualizado: ${p.stock} piezas.`);
+    }
+
+    function abrirModalProducto(id = null) {
+      const p = id ? productos.find(x => x.id === id) : null;
+      $('modal-prod-titulo').textContent = p ? 'Editar Producto' : 'Agregar Producto';
+      $('prod-id').value = p ? p.id : '';
+      $('prod-nombre').value = p ? p.nombre : '';
+      $('prod-codigo').value = p && p.codigo ? p.codigo : '';
+      $('prod-categoria').value = p ? p.categoria : 'Micas';
+      $('prod-precio').value = p ? p.precio : '';
+      $('prod-stock').value = p ? p.stock : '';
+      abrirModal('modal-producto');
+      lucide.createIcons();
+    }
+
+    function guardarProducto(e) {
+      e.preventDefault();
+      const id = $('prod-id').value, nombre = $('prod-nombre').value.trim(), codigo = $('prod-codigo').value.trim(), categoria = $('prod-categoria').value;
+      const precio = parseFloat($('prod-precio').value), stock = parseInt($('prod-stock').value, 10);
+      if (!nombre || isNaN(precio) || isNaN(stock)) return;
+      if (id) Object.assign(productos.find(x => x.id === id), { nombre, codigo, categoria, precio, stock });
+      else productos.unshift({ id: 'P-' + Date.now().toString(36), nombre, codigo, categoria, precio, stock });
+      guardarTodo();
+      cerrarModal('modal-producto');
+      renderInventario();
+      toast(id ? 'Producto actualizado.' : 'Producto agregado.');
+    }
+
+    function eliminarProducto(id) {
+      productos = productos.filter(x => x.id !== id);
+      carrito = carrito.filter(x => x.id !== id);
+      guardarTodo();
+      renderInventario();
+      toast('Producto eliminado.', 'warn');
+    }
+
+    // --- 3. PATINES ---
+    function setVistaPatin(v) {
+      vistaPatin = v;
+      $('vista-patin-Apartados').className = v === 'Apartados' ? 'py-2.5 px-4 rounded-xl text-xs sm:text-sm font-extrabold bg-amber-400 text-slate-950 transition flex items-center justify-center gap-2' : 'py-2.5 px-4 rounded-xl text-xs sm:text-sm font-bold bg-slate-100 text-slate-600 transition flex items-center justify-center gap-2';
+      $('vista-patin-Vendidos').className = v === 'Vendidos' ? 'py-2.5 px-4 rounded-xl text-xs sm:text-sm font-extrabold bg-blue-600 text-white transition flex items-center justify-center gap-2' : 'py-2.5 px-4 rounded-xl text-xs sm:text-sm font-bold bg-slate-100 text-slate-600 transition flex items-center justify-center gap-2';
+      renderPatines();
+    }
+
+    function setFiltroTamanoPatin(t) {
+      filtroTamPatin = t;
+      document.querySelectorAll('.tamano-patin-btn').forEach(b => b.className = b.id === `tamano-patin-${t}` ? 'tamano-patin-btn px-3 py-2 rounded-xl text-xs font-bold bg-slate-900 text-white' : 'tamano-patin-btn px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-600');
+      renderPatines();
+    }
+
+    function renderPatines() {
+      let rec = 0, apt = 0, vnd = 0;
+      patines.forEach(p => {
+        rec += p.abonos.reduce((s, a) => s + a.monto, 0);
+        p.estado === 'Apartado' ? apt++ : vnd++;
+      });
+      $('total-generado-patines').textContent = moneda(rec);
+      $('resumen-conteo-patines').textContent = `${apt} apartado(s) • ${vnd} venta(s) completada(s)`;
+      $('conteo-apartados-activos').textContent = apt;
+
+      const buscado = vistaPatin === 'Apartados' ? 'Apartado' : 'Vendido';
+      const lista = patines.filter(p => p.estado === buscado && (filtroTamPatin === 'Todos' || p.tamano === filtroTamPatin));
+
+      $('grid-patines').innerHTML = lista.length ? lista.map(p => {
+        const acum = p.abonos.reduce((s, a) => s + a.monto, 0);
+        const col = (COLORES_PATINES[p.tamano] || []).find(c => c.n === p.color) || { h: '#94a3b8', b: '#475569' };
+        const fecha = new Date(p.fechaISO).toLocaleDateString('es-MX', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+        const cabecera = `<div class="flex flex-wrap items-center gap-1.5">
+            <span class="text-[11px] font-extrabold uppercase px-2.5 py-0.5 rounded-full ${p.estado === 'Apartado' ? 'bg-amber-100 text-amber-800' : 'bg-blue-100 text-blue-800'}">${p.estado === 'Apartado' ? 'Apartado' : 'Venta Completada'}</span>
+            ${p.numNota ? `<span class="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-slate-900 text-white">Nota #${p.numNota}</span>` : ''}
+          </div>
+          ${p.clienteNombre ? `<p class="font-extrabold text-slate-900 text-base mt-1.5">${p.clienteNombre}</p>` : ''}
+          <h3 class="font-bold text-slate-700 text-sm mt-1 flex items-center gap-2"><span>Patín ${p.tamano}</span>
+            <span class="inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-0.5 rounded-xl bg-slate-100 text-slate-800"><span class="w-3 h-3 rounded-full" style="background:${col.h};border:1.5px solid ${col.b}"></span>${p.color}</span>
+          </h3>`;
+
+        if (p.estado === 'Apartado') {
+          const resta = p.precioTotal > 0 ? Math.max(0, p.precioTotal - acum) : null;
+          return `<div class="bg-white p-5 rounded-2xl shadow-sm border-2 border-amber-300/90 flex flex-col justify-between gap-4">
+            <div class="space-y-3">
+              <div>${cabecera}<p class="text-[11px] text-slate-400 mt-1">${fecha}</p></div>
+              <div class="bg-amber-50/80 border border-amber-200 p-3.5 rounded-xl flex items-center justify-between">
+                <div><span class="block text-[11px] font-bold uppercase text-amber-800">Ha dejado</span><span class="text-2xl font-extrabold text-slate-900">${moneda(acum)}</span></div>
+                ${resta !== null ? `<div class="text-right"><span class="block text-[11px] text-slate-500">Total: ${moneda(p.precioTotal)}</span><span class="text-xs font-extrabold ${resta === 0 ? 'text-blue-700' : 'text-rose-600'}">${resta === 0 ? '¡Pagado!' : `Resta: ${moneda(resta)}`}</span></div>` : ''}
+              </div>
+              <div class="max-h-20 overflow-y-auto pr-1">${p.abonos.map(a => `<div class="flex justify-between text-xs py-1 border-b border-slate-100"><span class="text-slate-500">${new Date(a.fechaISO).toLocaleDateString('es-MX', { day: '2-digit', month: 'short' })}</span><span class="font-bold text-blue-700">+${moneda(a.monto)}</span></div>`).join('')}</div>
+            </div>
+            <div class="pt-3 border-t border-slate-100 flex items-center gap-2">
+              <button onclick="abrirModalAbono('${p.id}')" class="flex-1 py-2.5 px-3 bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-xs rounded-xl">+ Abonar</button>
+              <button onclick="liquidarPatin('${p.id}')" class="flex-1 py-2.5 px-3 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl">Liquidar</button>
+              <button onclick="eliminarPatin('${p.id}')" class="p-2.5 text-rose-500 hover:bg-rose-50 rounded-xl"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+            </div>
+          </div>`;
+        }
+        return `<div class="bg-white p-5 rounded-2xl shadow-sm border border-blue-200 flex flex-col justify-between gap-4">
+          <div class="space-y-2.5">
+            <div class="flex items-start justify-between"><div>${cabecera}</div><button onclick="eliminarPatin('${p.id}')" class="p-2 text-slate-400 hover:text-rose-600 rounded-xl"><i data-lucide="trash-2" class="w-4 h-4"></i></button></div>
+            <div class="bg-blue-50/70 border border-blue-200/80 p-3.5 rounded-xl flex items-center justify-between"><span class="text-xs font-bold uppercase text-blue-800">Pagado</span><span class="text-2xl font-extrabold text-blue-900">${moneda(acum)}</span></div>
+          </div>
+          <div class="text-xs text-slate-400 flex justify-between pt-2 border-t border-slate-100"><span>${fecha}</span><span>${p.abonos.length > 1 ? `En ${p.abonos.length} pagos` : 'Pago directo'}</span></div>
+        </div>`;
+      }).join('') : `<div class="col-span-full bg-white p-10 rounded-2xl border border-slate-200 text-center text-slate-400 text-sm">Sin registros en esta vista.</div>`;
+      lucide.createIcons();
+    }
+
+    function abrirModalNuevoPatin() {
+      ['patin-num-nota', 'patin-cliente-nombre', 'patin-monto-venta', 'patin-monto-deja', 'patin-precio-total'].forEach(id => $(id).value = '');
+      seleccionarTamanoForm('Grande');
+      seleccionarOperacionForm('Venta');
+      abrirModal('modal-patin');
+      lucide.createIcons();
+    }
+
+    function seleccionarTamanoForm(t) {
+      formTamano = t;
+      $('btn-tamano-Grande').className = t === 'Grande' ? 'py-3 px-4 rounded-xl border-2 border-slate-900 bg-slate-900 text-white font-extrabold text-sm' : 'py-3 px-4 rounded-xl border border-slate-200 bg-slate-50 text-slate-700 font-bold text-sm';
+      $('btn-tamano-Chico').className = t === 'Chico' ? 'py-3 px-4 rounded-xl border-2 border-slate-900 bg-slate-900 text-white font-extrabold text-sm' : 'py-3 px-4 rounded-xl border border-slate-200 bg-slate-50 text-slate-700 font-bold text-sm';
+      formColor = COLORES_PATINES[t][0].n;
+      renderColoresForm();
+    }
+
+    function renderColoresForm() {
+      $('opciones-color-patin').innerHTML = COLORES_PATINES[formTamano].map(c =>
+        `<button type="button" onclick="formColor='${c.n}';renderColoresForm()" class="py-2.5 px-3 rounded-xl text-xs font-bold flex items-center gap-2 ${c.n === formColor ? 'border-2 border-slate-900 bg-slate-100 text-slate-950' : 'border border-slate-200 bg-white text-slate-600'}">
+          <span class="w-4 h-4 rounded-full shrink-0" style="background:${c.h};border:1.5px solid ${c.b}"></span><span class="truncate">${c.n}</span>
+        </button>`
+      ).join('');
+    }
+
+    function seleccionarOperacionForm(op) {
+      formOp = op;
+      const esVenta = op === 'Venta';
+      $('btn-op-Venta').className = esVenta ? 'py-3 px-4 rounded-xl border-2 border-blue-600 bg-blue-50 text-blue-900 font-extrabold text-sm flex items-center justify-center gap-1.5' : 'py-3 px-4 rounded-xl border border-slate-200 bg-slate-50 text-slate-700 font-bold text-sm flex items-center justify-center gap-1.5';
+      $('btn-op-Apartado').className = !esVenta ? 'py-3 px-4 rounded-xl border-2 border-amber-500 bg-amber-50 text-amber-950 font-extrabold text-sm flex items-center justify-center gap-1.5' : 'py-3 px-4 rounded-xl border border-slate-200 bg-slate-50 text-slate-700 font-bold text-sm flex items-center justify-center gap-1.5';
+      $('campos-venta-patin').classList.toggle('hidden', !esVenta);
+      $('campos-apartado-patin').classList.toggle('hidden', esVenta);
+      $('btn-submit-patin').className = esVenta ? 'flex-1 py-3 bg-blue-600 text-white font-extrabold text-sm rounded-xl' : 'flex-1 py-3 bg-amber-400 text-slate-950 font-extrabold text-sm rounded-xl';
+      $('btn-submit-patin').textContent = esVenta ? 'Completar Venta' : 'Guardar en Apartados';
+    }
+
+    function guardarPatin(e) {
+      e.preventDefault();
+      const numNota = $('patin-num-nota').value.trim(), clienteNombre = $('patin-cliente-nombre').value.trim();
+      const esVenta = formOp === 'Venta';
+      const monto = parseFloat($(esVenta ? 'patin-monto-venta' : 'patin-monto-deja').value);
+      const precioTotal = esVenta ? monto : parseFloat($('patin-precio-total').value);
+      if (!numNota || !clienteNombre || isNaN(monto) || monto <= 0) return toast('Completa los datos y el monto.', 'warn');
+      if (!esVenta && (isNaN(precioTotal) || precioTotal <= 0)) return toast('Ingresa el precio total del patín.', 'warn');
+
+      patines.unshift({
+        id: 'PAT-' + Date.now().toString(36), numNota, clienteNombre, tamano: formTamano, color: formColor,
+        estado: esVenta ? 'Vendido' : 'Apartado',
+        precioTotal,
+        fechaISO: new Date().toISOString(), abonos: [{ monto, fechaISO: new Date().toISOString() }]
+      });
+      guardarTodo();
+      cerrarModal('modal-patin');
+      setVistaPatin(esVenta ? 'Vendidos' : 'Apartados');
+      toast(`Patín (Nota #${numNota}) guardado.`);
+    }
+
+    function abrirModalAbono(id) {
+      const p = patines.find(x => x.id === id);
+      if (!p) return;
+      const acum = p.abonos.reduce((s, a) => s + a.monto, 0);
+      $('abono-patin-id').value = p.id;
+      $('abono-patin-nombre').textContent = `Patín ${p.tamano} - ${p.color}`;
+      $('abono-patin-cliente').textContent = `Nota #${p.numNota} • ${p.clienteNombre}`;
+      $('abono-patin-acumulado').textContent = moneda(acum);
+      if (p.precioTotal > 0) {
+        $('abono-patin-restante').textContent = `Resta: ${moneda(Math.max(0, p.precioTotal - acum))}`;
+        $('abono-patin-restante').classList.remove('hidden');
+      } else $('abono-patin-restante').classList.add('hidden');
+      $('abono-monto').value = '';
+      abrirModal('modal-abono-patin');
+    }
+
+    function guardarAbonoPatin(e) {
+      e.preventDefault();
+      const p = patines.find(x => x.id === $('abono-patin-id').value);
+      const monto = parseFloat($('abono-monto').value);
+      if (!p || isNaN(monto) || monto <= 0) return;
+      p.abonos.unshift({ monto, fechaISO: new Date().toISOString() });
+      guardarTodo();
+      cerrarModal('modal-abono-patin');
+      renderPatines();
+      toast(`Abono de ${moneda(monto)} registrado.`);
+    }
+
+    function liquidarPatin(id) {
+      const p = patines.find(x => x.id === id);
+      if (!p) return;
+      p.estado = 'Vendido';
+      guardarTodo();
+      renderPatines();
+      toast('¡Patín liquidado!');
+    }
+
+    function eliminarPatin(id) {
+      patines = patines.filter(x => x.id !== id);
+      guardarTodo();
+      renderPatines();
+      toast('Registro eliminado.', 'warn');
+    }
+
+    // --- DATOS Y CORTE DEL DÍA ---
+    function cargarDatosEjemplo(silencioso) {
+      productos = [
+        { id: 'P-1', nombre: 'Mica Cristal Templado iPhone 13/14', categoria: 'Micas', precio: 80, stock: 18 },
+        { id: 'P-2', nombre: 'Mica Cerámica Privacidad Samsung', categoria: 'Micas', precio: 120, stock: 3 },
+        { id: 'P-3', nombre: 'Funda Silicona MagSafe', categoria: 'Fundas', precio: 150, stock: 12 },
+        { id: 'P-4', nombre: 'Cable USB-C Carga Rápida', categoria: 'Accesorios', precio: 100, stock: 15 },
+        { id: 'P-5', nombre: 'Cubo Cargador 20W', categoria: 'Accesorios', precio: 220, stock: 8 }
+      ];
+      ventas = []; patines = []; carrito = [];
+      guardarTodo();
+      cerrarModal('modal-reiniciar');
+      cambiarPestana(pestanaActual);
+      if (!silencioso) toast('Productos de prueba cargados.');
+    }
+
+    function borrarTodoEnCero() {
+      productos = []; ventas = []; patines = []; carrito = [];
+      guardarTodo();
+      cerrarModal('modal-reiniciar');
+      cambiarPestana(pestanaActual);
+      toast('Todo quedó en cero.', 'warn');
+    }
+
+    function abrirModalCorteDia() {
+      const hoy = new Date().toLocaleDateString('es-MX');
+      const fechaLarga = new Date().toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+      let tTienda = 0, pTienda = 0, tPat = 0, mPat = 0;
+      const prodsHoy = {}, filas = [], txt = [`CORTE DEL DÍA - ESQUINTEC`, fechaLarga, `--------------------`];
+
+      ventas.forEach(v => {
+        if (new Date(v.fechaISO).toLocaleDateString('es-MX') === hoy) {
+          tTienda += v.total; pTienda += v.piezas;
+          v.items.forEach(i => {
+            prodsHoy[i.nombre] = prodsHoy[i.nombre] || { c: 0, t: 0 };
+            prodsHoy[i.nombre].c += i.cantidad; prodsHoy[i.nombre].t += i.precio * i.cantidad;
+          });
+        }
+      });
+
+      Object.entries(prodsHoy).forEach(([n, d]) => {
+        filas.push(`<div class="flex justify-between items-center bg-slate-50 p-3 rounded-xl border border-slate-200/80"><div class="min-w-0"><p class="font-bold text-slate-800 text-xs sm:text-sm truncate">${d.c}x ${n}</p><span class="text-[11px] text-blue-700 font-semibold">Tienda</span></div><span class="font-extrabold text-sm">${moneda(d.t)}</span></div>`);
+        txt.push(`• ${d.c}x ${n}: ${moneda(d.t)}`);
+      });
+
+      patines.forEach(p => p.abonos.forEach(a => {
+        if (new Date(a.fechaISO).toLocaleDateString('es-MX') === hoy) {
+          tPat += a.monto; mPat++;
+          const sub = `Nota #${p.numNota} • ${p.clienteNombre}`;
+          filas.push(`<div class="flex justify-between items-center bg-amber-50/60 p-3 rounded-xl border border-amber-200/80"><div class="min-w-0"><p class="font-bold text-slate-800 text-xs sm:text-sm truncate">1x Patín ${p.tamano} ${p.color}</p><span class="text-[11px] text-amber-800 font-semibold">${sub}</span></div><span class="font-extrabold text-sm">${moneda(a.monto)}</span></div>`);
+          txt.push(`• Patín ${p.tamano} ${p.color} (${sub}): ${moneda(a.monto)}`);
+        }
+      }));
+
+      $('corte-fecha-texto').textContent = fechaLarga;
+      $('corte-gran-total').textContent = moneda(tTienda + tPat);
+      $('corte-cantidad-total').textContent = pTienda + mPat;
+      $('corte-total-tienda').textContent = moneda(tTienda);
+      $('corte-piezas-tienda').textContent = `${pTienda} pieza(s)`;
+      $('corte-total-patines').textContent = moneda(tPat);
+      $('corte-movs-patines').textContent = `${mPat} mov(s)`;
+      $('corte-lista-detalle').innerHTML = filas.length ? filas.join('') : `<p class="text-center py-6 text-slate-400 text-sm">Sin movimientos hoy.</p>`;
+
+      txt.push(`--------------------`, `Cantidad total: ${pTienda + mPat}`, `TOTAL DEL DÍA: ${moneda(tTienda + tPat)}`);
+      resumenCorteTxt = txt.join('\n');
+      abrirModal('modal-corte-dia');
+      lucide.createIcons();
+    }
+
+    function copiarResumenCorte() {
+      const ta = document.createElement('textarea');
+      ta.value = resumenCorteTxt;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      ta.remove();
+      toast('Corte copiado para WhatsApp.');
+    }
+
+    // --- ESCÁNER DE CÓDIGO DE BARRAS ---
+    function abrirEscaner(modo) {
+      modoEscaner = modo;
+      abrirModal('modal-escaner');
+      lucide.createIcons();
+      html5Scanner = new Html5Qrcode('lector-camara');
+      html5Scanner.start({ facingMode: 'environment' }, { fps: 10, qrbox: { width: 240, height: 120 } }, codigo => {
+        cerrarEscaner();
+        if (modoEscaner === 'producto') {
+          $('prod-codigo').value = codigo;
+          toast(`Código capturado: ${codigo}`);
+        } else {
+          const prod = productos.find(p => (p.codigo || '').trim() === codigo.trim());
+          if (!prod) return toast(`Código ${codigo} no está registrado en inventario.`, 'warn');
+          if (prod.stock <= 0) return toast(`${prod.nombre} está agotado.`, 'err');
+          const item = carrito.find(i => i.id === prod.id);
+          if ((item ? item.cantidad : 0) + 1 > prod.stock) return toast(`Solo hay ${prod.stock} disponibles.`, 'warn');
+          item ? item.cantidad++ : carrito.push({ id: prod.id, nombre: prod.nombre, precio: prod.precio, cantidad: 1 });
+          renderCarrito();
+          toast(`+1 ${prod.nombre} agregado`);
+        }
+      }).catch(() => {
+        html5Scanner = null;
+        cerrarModal('modal-escaner');
+        toast('No se pudo abrir la cámara. Revisa los permisos del navegador.', 'err');
+      });
+    }
+
+    function cerrarEscaner() {
+      cerrarModal('modal-escaner');
+      const scanner = html5Scanner;
+      html5Scanner = null;
+      if (scanner) {
+        try {
+          if (scanner.isScanning) {
+            scanner.stop().then(() => scanner.clear()).catch(() => {});
+          } else {
+            scanner.clear();
+          }
+        } catch (e) {}
+      }
+    }
+  </script>
+</body>
+</html>
