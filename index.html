@@ -37,20 +37,6 @@
           <polygon points="31,58 46,63 31,68" fill="#ffffff"/>
           <path d="M68,45 L104,34 L104,46 L91,50 L91,92 L79,96 L79,54 L68,57 Z" fill="#ffffff"/>
         </svg>
-        <!-- Letras ESQUIN-TEC -->
-        <svg viewBox="0 0 430 115" class="h-9 sm:h-11 w-auto max-w-[175px] sm:max-w-[240px]" aria-label="ESQUIN-TEC">
-          <defs>
-            <linearGradient id="metalGrad" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stop-color="#ffffff"/>
-              <stop offset="48%" stop-color="#f1f5f9"/>
-              <stop offset="52%" stop-color="#cbd5e1"/>
-              <stop offset="100%" stop-color="#ffffff"/>
-            </linearGradient>
-          </defs>
-          <path d="M292,33 C325,8 395,2 412,34 C418,46 413,60 403,70 C409,56 410,43 403,33 C389,14 333,18 303,36 Z" fill="#ffffff" stroke="#020617" stroke-width="2.5" stroke-linejoin="round"/>
-          <path d="M283,56 C272,82 287,104 326,103 C352,102 377,89 390,74 L381,74 C367,86 346,94 326,94 C296,94 285,78 291,56 Z" fill="#ffffff" stroke="#020617" stroke-width="2.5" stroke-linejoin="round"/>
-          <text x="8" y="74" font-family="'Arial Black', 'Impact', sans-serif" font-weight="900" font-size="47" letter-spacing="1" fill="url(#metalGrad)" stroke="#020617" stroke-width="3.5" paint-order="stroke fill">ESQUIN-TEC</text>
-        </svg>
         <!-- Indicador de sincronización en la nube -->
         <button type="button" onclick="reconectarNube()" id="badge-nube" title="Estado de sincronización" class="inline-flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 border border-amber-200 shrink-0 cursor-pointer">
           <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
@@ -95,7 +81,6 @@
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <h3 class="font-bold text-slate-800 text-lg flex items-center gap-2"><i data-lucide="history" class="w-5 h-5 text-blue-600"></i> Historial de Ventas Recientes</h3>
-            <span class="text-xs text-slate-500">Sincronizado en la nube • Se descuenta automático del inventario</span>
           </div>
           <button onclick="abrirModalNuevaVenta()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm px-5 py-3 rounded-2xl shadow-sm transition flex items-center justify-center gap-2">
             <i data-lucide="plus-circle" class="w-5 h-5"></i> Registrar Venta
