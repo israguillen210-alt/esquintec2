@@ -691,6 +691,9 @@
     let escanerActivo = false;
     let modoEscaner = 'venta';
     let lecturasBuffer = [];
+    let detectorNativo = null;
+    let rafEscanerNativo = null;
+    let streamEscanerNativo = null;
     let diaHistorialAbierto = null;
     let nubeLista = false;
     let unsubFirestore = null;
@@ -764,7 +767,6 @@
         unsubFirestore = null;
       }
 
-      // Cargar respaldo local inmediato mientras conecta
       if (!esReintento) {
         try {
           const local = JSON.parse(localStorage.getItem('esquintec_backup') || 'null');
@@ -793,7 +795,6 @@
           }
           localStorage.setItem('esquintec_backup', JSON.stringify({ productos, ventas, patines, marcasFundas, modelosPorMarca }));
         } else if (!nubeLista) {
-          // Primera vez que se conecta: subir si había datos locales o crear documento vacío
           docTienda.set({ productos, ventas, patines, marcasFundas, modelosPorMarca, actualizadoEn: Date.now() }).catch(() => {});
         }
         nubeLista = true;
@@ -1449,15 +1450,6 @@
     }
 
     // --- 3. PATINES ---
-    function quitarFotoPatinForm() {
-      formPatinFoto = '';
-      if ($('patin-foto-input')) $('patin-foto-input').value = '';
-      if ($('patin-foto-preview')) $('patin-foto-preview').src = '';
-      if ($('patin-foto-preview-box')) $('patin-foto-preview-box').classList.add('hidden');
-      if ($('btn-quitar-foto-patin')) $('btn-quitar-foto-patin').classList.add('hidden');
-      if ($('patin-foto-btn-texto')) $('patin-foto-btn-texto').textContent = 'Tomar o subir foto';
-    }
-
     function procesarFotoPatin(e) {
       const file = e.target && e.target.files && e.target.files[0];
       if (!file) return;
@@ -1468,8 +1460,8 @@
           const maxDim = 900;
           let w = img.width, h = img.height;
           if (w > maxDim || h > maxDim) {
-            if (w > h) { h = Math.round((h * maxDim) / w); w = maxDim; }
-            else { w = Math.round((w * maxDim) / h); h = maxDim; }
+            if (w > h) { h = Math.round(h * (maxDim / w)); w = maxDim; }
+            else { w = Math.round(w * (maxDim / h)); h = maxDim; }
           }
           const canvas = document.createElement('canvas');
           canvas.width = w;
@@ -1479,17 +1471,26 @@
           $('patin-foto-preview').src = formPatinFoto;
           $('patin-foto-preview-box').classList.remove('hidden');
           $('btn-quitar-foto-patin').classList.remove('hidden');
-          $('patin-foto-btn-texto').textContent = 'Cambiar foto';
+          $('patin-foto-btn-texto').textContent = 'Cambiar foto de nota';
         };
         img.src = ev.target.result;
       };
       reader.readAsDataURL(file);
     }
 
+    function quitarFotoPatinForm() {
+      formPatinFoto = '';
+      if ($('patin-foto-input')) $('patin-foto-input').value = '';
+      if ($('patin-foto-preview')) $('patin-foto-preview').src = '';
+      if ($('patin-foto-preview-box')) $('patin-foto-preview-box').classList.add('hidden');
+      if ($('btn-quitar-foto-patin')) $('btn-quitar-foto-patin').classList.add('hidden');
+      if ($('patin-foto-btn-texto')) $('patin-foto-btn-texto').textContent = 'Tomar o subir foto';
+    }
+
     function verFotoNotaPatin(id) {
       const p = patines.find(x => x.id === id);
       if (!p || !p.fotoNota) return;
-      $('titulo-ver-nota-patin').innerHTML = `<i data-lucide="image" class="w-4 h-4 text-amber-400"></i> Nota #${p.nota} — ${p.cliente}`;
+      $('titulo-ver-nota-patin').textContent = `Nota #${p.nota} — ${p.cliente}`;
       $('img-ver-nota-patin').src = p.fotoNota;
       abrirModal('modal-ver-nota-patin');
       lucide.createIcons();
@@ -1578,8 +1579,8 @@
           estado: 'Vendido',
           precioTotal: monto,
           abonado: monto,
-          fotoNota: formPatinFoto || '',
           fecha: hoy,
+          fotoNota: formPatinFoto || '',
           movimientos: [{ fecha: hoy, hora, monto, concepto: 'Venta directa' }]
         });
         toast('Venta de patín registrada');
@@ -1598,14 +1599,13 @@
           estado: liquidado ? 'Vendido' : 'Apartado',
           precioTotal: total,
           abonado: deja,
-          fotoNota: formPatinFoto || '',
           fecha: fechaApartado,
+          fotoNota: formPatinFoto || '',
           movimientos: [{ fecha: fechaApartado, hora, monto: deja, concepto: liquidado ? 'Liquidación inicial' : 'Anticipo apartado' }]
         });
         toast(liquidado ? 'Patín liquidado por completo' : 'Apartado registrado');
       }
 
-      quitarFotoPatinForm();
       cerrarModal('modal-patin');
       guardarDatos();
       actualizarTodo();
@@ -1723,12 +1723,12 @@
         return `
           <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200/80 flex flex-col justify-between gap-3">
             <div class="space-y-2">
-              <div class="flex items-center justify-between gap-1.5 flex-wrap">
+              <div class="flex items-center justify-between gap-2">
                 <div class="flex items-center gap-1.5 flex-wrap">
                   <span class="text-xs font-extrabold px-2.5 py-1 rounded-lg bg-slate-900 text-white">Nota #${p.nota}</span>
-                  ${p.fotoNota ? `<button type="button" onclick="verFotoNotaPatin('${p.id}')" class="text-xs font-extrabold px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 inline-flex items-center gap-1"><i data-lucide="image" class="w-3.5 h-3.5"></i> Ver Nota</button>` : ''}
+                  ${p.fotoNota ? `<button type="button" onclick="verFotoNotaPatin('${p.id}')" class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 inline-flex items-center gap-1"><i data-lucide="image" class="w-3.5 h-3.5"></i> Ver Nota</button>` : ''}
                 </div>
-                <span class="text-xs font-bold px-2.5 py-0.5 rounded-lg ${p.estado === 'Apartado' ? 'bg-amber-100 text-amber-800' : 'bg-blue-100 text-blue-800'}">${p.estado}</span>
+                <span class="text-xs font-bold px-2.5 py-0.5 rounded-lg shrink-0 ${p.estado === 'Apartado' ? 'bg-amber-100 text-amber-800' : 'bg-blue-100 text-blue-800'}">${p.estado}</span>
               </div>
               <div>
                 <h4 class="font-extrabold text-slate-900 text-base">${p.cliente}</h4>
@@ -1981,7 +1981,7 @@
       toast('Todos los datos fueron borrados en todos los dispositivos', 'warn');
     }
 
-    // --- ESCÁNER DE CÓDIGO DE BARRAS Y PISTOLA AUTOMÁTICA (SIN SONIDO) ---
+    // --- ESCÁNER DE CÓDIGO DE BARRAS Y PISTOLA AUTOMÁTICA ---
     function agregarProductoPorCodigo(limpio) {
       const prod = productos.find(p => (p.codigo || '').trim() === limpio);
       if (!prod) return toast(`Código ${limpio} no está registrado en inventario.`, 'warn');
@@ -2061,10 +2061,73 @@
       modoEscaner = modo;
       lecturasBuffer = [];
       $('input-codigo-manual').value = '';
-      $('estado-escaner').textContent = 'Apunta al código de barras...';
+      $('estado-escaner').textContent = 'Iniciando cámara...';
       abrirModal('modal-escaner');
       lucide.createIcons();
 
+      // 1. Intentar lector nativo acelerado por hardware (ultrarrápido en Android/Chrome)
+      if ('BarcodeDetector' in window) {
+        iniciarEscanerNativo().catch(() => iniciarEscanerQuagga());
+        return;
+      }
+
+      // 2. Respaldo universal con Quagga2 optimizado (iOS / navegadores sin BarcodeDetector)
+      iniciarEscanerQuagga();
+    }
+
+    async function iniciarEscanerNativo() {
+      const formatos = ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'code_39', 'itf', 'qr_code'];
+      detectorNativo = new window.BarcodeDetector({ formats: formatos });
+      streamEscanerNativo = await navigator.mediaDevices.getUserMedia({
+        video: {
+          facingMode: { ideal: 'environment' },
+          width: { ideal: 1280 },
+          height: { ideal: 720 },
+          focusMode: { ideal: 'continuous' }
+        },
+        audio: false
+      });
+
+      const cont = $('lector-camara');
+      cont.innerHTML = '';
+      const video = document.createElement('video');
+      video.setAttribute('playsinline', 'true');
+      video.muted = true;
+      video.srcObject = streamEscanerNativo;
+      cont.appendChild(video);
+      await video.play();
+
+      escanerActivo = true;
+      $('estado-escaner').textContent = 'Listo • Apunta al código de barras';
+
+      let ultimoIntento = 0;
+      const bucleDeteccion = async (ahora) => {
+        if (!escanerActivo) return;
+        if (ahora - ultimoIntento >= 80 && video.readyState >= 2) {
+          ultimoIntento = ahora;
+          try {
+            const codigos = await detectorNativo.detect(video);
+            if (codigos && codigos.length) {
+              const raw = (codigos[0].rawValue || '').trim();
+              if (raw.length >= 3 && validarChecksumEAN(raw)) {
+                lecturasBuffer.push(raw);
+                if (lecturasBuffer.length > 3) lecturasBuffer.shift();
+                const iguales = lecturasBuffer.filter(c => c === raw).length;
+                if (iguales >= 2) {
+                  lecturasBuffer = [];
+                  procesarCodigoEscaneado(raw, true);
+                  return;
+                }
+              }
+            }
+          } catch (e) {}
+        }
+        rafEscanerNativo = requestAnimationFrame(bucleDeteccion);
+      };
+      rafEscanerNativo = requestAnimationFrame(bucleDeteccion);
+    }
+
+    function iniciarEscanerQuagga() {
       if (typeof Quagga === 'undefined') {
         $('estado-escaner').textContent = 'Escáner no disponible. Escribe el código abajo.';
         return;
@@ -2076,13 +2139,13 @@
           type: 'LiveStream',
           target: $('lector-camara'),
           constraints: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } },
-          area: { top: '30%', right: '10%', left: '10%', bottom: '30%' }
+          area: { top: '20%', right: '8%', left: '8%', bottom: '20%' }
         },
-        locator: { patchSize: 'medium', halfSample: false },
+        locator: { patchSize: 'large', halfSample: true },
         numOfWorkers: navigator.hardwareConcurrency ? Math.min(4, navigator.hardwareConcurrency) : 2,
-        frequency: 10,
+        frequency: 20,
         decoder: {
-          readers: ['ean_reader', 'ean_8_reader', 'upc_reader', 'upc_e_reader', 'code_128_reader']
+          readers: ['ean_reader', 'ean_8_reader', 'upc_reader', 'upc_e_reader', 'code_128_reader', 'code_39_reader']
         },
         locate: true
       }, err => {
@@ -2093,6 +2156,13 @@
         Quagga.start();
         escanerActivo = true;
         $('estado-escaner').textContent = 'Coloca las barras dentro del recuadro';
+        // Intentar activar autoenfoque continuo en el track de video si el dispositivo lo soporta
+        try {
+          const track = Quagga.CameraAccess.getActiveTrack();
+          if (track && track.applyConstraints) {
+            track.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(() => {});
+          }
+        } catch (e) {}
       });
 
       Quagga.offDetected();
@@ -2101,13 +2171,13 @@
         const code = (res.codeResult.code || '').trim();
         const errores = (res.codeResult.decodedCodes || []).filter(x => x.error !== undefined).map(x => x.error);
         const promError = errores.length ? errores.reduce((a, b) => a + b, 0) / errores.length : 1;
-        if (!code || code.length < 4 || promError > 0.12 || !validarChecksumEAN(code)) return;
+        if (!code || code.length < 3 || promError > 0.18 || !validarChecksumEAN(code)) return;
 
         lecturasBuffer.push(code);
-        if (lecturasBuffer.length > 6) lecturasBuffer.shift();
+        if (lecturasBuffer.length > 4) lecturasBuffer.shift();
         const coincidencias = lecturasBuffer.filter(c => c === code).length;
         $('estado-escaner').textContent = `Leyendo: ${code}...`;
-        if (coincidencias >= 4) {
+        if (coincidencias >= 2) {
           lecturasBuffer = [];
           procesarCodigoEscaneado(code, true);
         }
@@ -2115,6 +2185,14 @@
     }
 
     function cerrarEscaner() {
+      if (rafEscanerNativo) {
+        cancelAnimationFrame(rafEscanerNativo);
+        rafEscanerNativo = null;
+      }
+      if (streamEscanerNativo) {
+        try { streamEscanerNativo.getTracks().forEach(t => t.stop()); } catch (e) {}
+        streamEscanerNativo = null;
+      }
       if (escanerActivo && typeof Quagga !== 'undefined') {
         try { Quagga.stop(); } catch (e) {}
       }
@@ -2155,8 +2233,8 @@
           const ctx = canvas.getContext('2d');
           ctx.drawImage(img, 0, 0, 512, 512);
           const pngDataUrl = canvas.toDataURL('image/png');
-          const iconEl = $('app-icon-link');
-          const appleEl = $('apple-icon-link');
+          const iconEl = document.getElementById('app-icon-link');
+          const appleEl = document.getElementById('apple-icon-link');
           if (iconEl) iconEl.href = pngDataUrl;
           if (appleEl) appleEl.href = pngDataUrl;
 
@@ -2173,7 +2251,7 @@
             ]
           };
           const manifestBlob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
-          const manifestEl = $('manifest-link');
+          const manifestEl = document.getElementById('manifest-link');
           if (manifestEl) manifestEl.href = URL.createObjectURL(manifestBlob);
         };
         img.src = svgUrl;
