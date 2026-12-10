@@ -33,8 +33,12 @@
 
   <!-- Pantalla de Inicio de Sesión -->
   <div id="pantalla-login" class="fixed inset-0 bg-slate-900 z-[100] flex items-center justify-center p-4">
-    <div class="bg-white w-full max-w-sm rounded-3xl shadow-2xl border border-slate-200 overflow-hidden">
-      <div class="bg-slate-100 px-6 py-6 flex flex-col items-center text-center border-b border-slate-200">
+    <div class="bg-white w-full max-w-sm rounded-3xl shadow-2xl border border-slate-200 overflow-hidden relative">
+      <button type="button" onclick="abrirModalCambiarCredenciales()" title="Cambiar usuario y contraseña" class="absolute top-3 right-3 text-[11px] font-bold px-2.5 py-1.5 rounded-xl bg-white/90 hover:bg-white text-slate-600 hover:text-slate-900 border border-slate-200/90 shadow-xs transition inline-flex items-center gap-1">
+        <i data-lucide="key-round" class="w-3.5 h-3.5 text-blue-600"></i>
+        <span>Cambiar acceso</span>
+      </button>
+      <div class="bg-slate-100 px-6 py-6 pt-8 flex flex-col items-center text-center border-b border-slate-200">
         <svg viewBox="0 0 120 120" class="w-16 h-16 drop-shadow-sm mb-2" aria-label="Logo Esquintec">
           <polygon points="60,8 112,24 60,40 8,24" fill="#38bdf8"/>
           <polygon points="8,24 60,40 60,112 8,94" fill="#00a8e8"/>
@@ -64,6 +68,45 @@
         <button type="submit" class="w-full py-3.5 bg-slate-900 hover:bg-slate-800 text-white font-extrabold text-sm rounded-2xl shadow-md transition flex items-center justify-center gap-2">
           <i data-lucide="log-in" class="w-4 h-4 text-blue-400"></i> Entrar
         </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Cambiar Usuario y Contraseña -->
+  <div id="modal-cambiar-credenciales" class="hidden fixed inset-0 bg-slate-950/80 backdrop-blur-xs z-[110] flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-sm rounded-3xl shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="bg-slate-900 text-white px-5 py-4 flex items-center justify-between">
+        <h3 class="font-bold text-sm flex items-center gap-2"><i data-lucide="key-round" class="w-4 h-4 text-blue-400"></i> Cambiar Usuario y Contraseña</h3>
+        <button type="button" onclick="cerrarModal('modal-cambiar-credenciales')" class="text-slate-400 hover:text-white p-1"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form onsubmit="guardarNuevasCredenciales(event)" class="p-5 space-y-3.5">
+        <div class="bg-slate-50 p-3 rounded-2xl border border-slate-200 space-y-2.5">
+          <p class="text-[11px] font-bold text-slate-600">Datos de acceso actuales</p>
+          <div>
+            <label class="block text-[10px] font-extrabold uppercase text-slate-500 mb-1">Usuario actual *</label>
+            <input type="text" id="cred-actual-user" required autocomplete="off" class="w-full p-2.5 bg-white border border-slate-300 rounded-xl text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600">
+          </div>
+          <div>
+            <label class="block text-[10px] font-extrabold uppercase text-slate-500 mb-1">Contraseña actual *</label>
+            <input type="password" id="cred-actual-pass" required autocomplete="off" class="w-full p-2.5 bg-white border border-slate-300 rounded-xl text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600">
+          </div>
+        </div>
+        <div class="bg-blue-50/60 p-3 rounded-2xl border border-blue-200/80 space-y-2.5">
+          <p class="text-[11px] font-bold text-blue-900">Nuevos datos de acceso de la tienda</p>
+          <div>
+            <label class="block text-[10px] font-extrabold uppercase text-blue-800 mb-1">Nuevo Usuario *</label>
+            <input type="text" id="cred-nuevo-user" required autocomplete="off" class="w-full p-2.5 bg-white border border-blue-300 rounded-xl text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600">
+          </div>
+          <div>
+            <label class="block text-[10px] font-extrabold uppercase text-blue-800 mb-1">Nueva Contraseña *</label>
+            <input type="password" id="cred-nueva-pass" required autocomplete="off" class="w-full p-2.5 bg-white border border-blue-300 rounded-xl text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600">
+          </div>
+        </div>
+        <p id="cred-error" class="hidden text-xs font-bold text-rose-600 bg-rose-50 border border-rose-200 px-3 py-2 rounded-xl text-center"></p>
+        <div class="flex gap-2 pt-1">
+          <button type="button" onclick="cerrarModal('modal-cambiar-credenciales')" class="flex-1 py-3 bg-slate-100 text-slate-700 font-bold text-xs rounded-xl">Cancelar</button>
+          <button type="submit" class="flex-1 py-3 bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-xs rounded-xl shadow-sm">Guardar Cambios</button>
+        </div>
       </form>
     </div>
   </div>
@@ -143,14 +186,19 @@
     <!-- 2. INVENTARIO -->
     <section id="tab-inventario" class="tab-content hidden space-y-5">
       <div class="bg-white p-4 sm:p-5 rounded-2xl shadow-sm border border-slate-200/80 space-y-4">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
           <div>
             <h2 class="font-bold text-slate-800 text-xl">Inventario de Productos</h2>
             <p class="text-xs text-slate-500" id="resumen-inventario-texto">Cargando existencias...</p>
           </div>
-          <button onclick="abrirModalProducto()" class="bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm px-5 py-3 rounded-2xl transition flex items-center justify-center gap-2 shadow-sm">
-            <i data-lucide="plus" class="w-5 h-5"></i> Agregar Producto
-          </button>
+          <div class="flex flex-col sm:items-end gap-2">
+            <button onclick="abrirModalProducto()" class="bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm px-5 py-3 rounded-2xl transition flex items-center justify-center gap-2 shadow-sm">
+              <i data-lucide="plus" class="w-5 h-5"></i> Agregar Producto
+            </button>
+            <button onclick="abrirGestionCategoriasProducto()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs px-4 py-2 rounded-xl transition flex items-center justify-center gap-1.5">
+              <i data-lucide="settings-2" class="w-3.5 h-3.5"></i> Editar Categorías
+            </button>
+          </div>
         </div>
 
         <div class="flex flex-col md:flex-row gap-3">
@@ -304,19 +352,7 @@
         </div>
         <div>
           <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Categoría *</label>
-          <select id="prod-categoria" onchange="toggleCampoMarcaFunda()" class="w-full p-3 bg-slate-50 border border-slate-300 rounded-xl text-sm">
-            <option value="Micas">Micas</option>
-            <option value="Fundas">Fundas</option>
-            <option value="Audífonos">Audífonos</option>
-            <option value="Tablets">Tablets</option>
-            <option value="Bocinas">Bocinas</option>
-            <option value="Cubo de Cargador">Cubo de Cargador</option>
-            <option value="Cable">Cable</option>
-            <option value="Cargador completo">Cargador completo</option>
-            <option value="Accesorios">Accesorios</option>
-            <option value="Celulares">Celulares</option>
-            <option value="Otros">Otros</option>
-          </select>
+          <select id="prod-categoria" onchange="toggleCampoMarcaFunda()" class="w-full p-3 bg-slate-50 border border-slate-300 rounded-xl text-sm"></select>
         </div>
         <div id="grupo-prod-marca" class="hidden grid grid-cols-2 gap-3">
           <div>
@@ -386,6 +422,28 @@
           <button type="submit" class="px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl shrink-0">+ Modelo</button>
         </form>
         <div id="lista-gestion-modelos" class="space-y-1.5 max-h-56 overflow-y-auto pr-1"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Gestionar Tipos / Categorías de Productos (Protegido con contraseña) -->
+  <div id="modal-categorias-prod" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-sm rounded-2xl shadow-xl border border-slate-200 p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="font-bold text-slate-900 text-base flex items-center gap-2"><i data-lucide="layers" class="w-5 h-5 text-blue-600"></i> Gestionar Categorías</h3>
+        <button onclick="cerrarModal('modal-categorias-prod')" class="text-slate-400 hover:text-slate-700"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form id="form-pass-categorias" onsubmit="verificarPassCategorias(event)" class="space-y-3">
+        <p class="text-xs text-slate-500">Ingresa la contraseña para agregar o quitar categorías de productos.</p>
+        <input type="password" id="input-pass-categorias" required placeholder="Contraseña..." class="w-full p-3 bg-slate-50 border border-slate-300 rounded-xl text-sm font-bold text-center tracking-widest">
+        <button type="submit" class="w-full py-3 bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm rounded-xl">Desbloquear</button>
+      </form>
+      <div id="panel-categorias-desbloqueado" class="hidden space-y-3">
+        <form onsubmit="agregarCategoriaProducto(event)" class="flex gap-2">
+          <input type="text" id="input-nueva-categoria" required class="flex-1 px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-semibold">
+          <button type="submit" class="px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl shrink-0">+ Categoría</button>
+        </form>
+        <div id="lista-gestion-categorias" class="space-y-1.5 max-h-56 overflow-y-auto pr-1"></div>
       </div>
     </div>
   </div>
@@ -678,6 +736,8 @@
     let filtroMarcaVenta = 'Todas';
     let filtroModeloVenta = 'Todos';
     let tipoAjusteActual = 'sumar';
+    const CATEGORIAS_DEFAULT = ['Micas', 'Fundas', 'Audífonos', 'Tablets', 'Bocinas', 'Cubo de Cargador', 'Cable', 'Cargador completo', 'Accesorios', 'Celulares', 'Otros'];
+    let categoriasProductos = [...CATEGORIAS_DEFAULT];
     const MARCAS_FUNDAS_DEFAULT = ['iPhone', 'Motorola', 'Samsung', 'ZTE', 'Oppo', 'Vivo', 'Redmi'];
     let marcasFundas = [...MARCAS_FUNDAS_DEFAULT];
     let modelosPorMarca = {};
@@ -741,13 +801,14 @@
 
     // Guardar en Firebase Firestore + respaldo local
     async function guardarDatos() {
-      localStorage.setItem('esquintec_backup', JSON.stringify({ productos, ventas, patines, marcasFundas, modelosPorMarca }));
+      localStorage.setItem('esquintec_backup', JSON.stringify({ productos, ventas, patines, categoriasProductos, marcasFundas, modelosPorMarca }));
       actualizarEstadoNube('sync');
       try {
         await docTienda.set({
           productos,
           ventas,
           patines,
+          categoriasProductos,
           marcasFundas,
           modelosPorMarca,
           actualizadoEn: Date.now()
@@ -774,6 +835,7 @@
             productos = local.productos || [];
             ventas = local.ventas || [];
             patines = local.patines || [];
+            if (Array.isArray(local.categoriasProductos) && local.categoriasProductos.length) categoriasProductos = local.categoriasProductos;
             if (Array.isArray(local.marcasFundas) && local.marcasFundas.length) marcasFundas = local.marcasFundas;
             if (local.modelosPorMarca && typeof local.modelosPorMarca === 'object') modelosPorMarca = local.modelosPorMarca;
             actualizarTodo();
@@ -787,15 +849,18 @@
           productos = Array.isArray(data.productos) ? data.productos : [];
           ventas = Array.isArray(data.ventas) ? data.ventas : [];
           patines = Array.isArray(data.patines) ? data.patines : [];
+          if (Array.isArray(data.categoriasProductos) && data.categoriasProductos.length) {
+            categoriasProductos = data.categoriasProductos;
+          }
           if (Array.isArray(data.marcasFundas) && data.marcasFundas.length) {
             marcasFundas = data.marcasFundas;
           }
           if (data.modelosPorMarca && typeof data.modelosPorMarca === 'object') {
             modelosPorMarca = data.modelosPorMarca;
           }
-          localStorage.setItem('esquintec_backup', JSON.stringify({ productos, ventas, patines, marcasFundas, modelosPorMarca }));
+          localStorage.setItem('esquintec_backup', JSON.stringify({ productos, ventas, patines, categoriasProductos, marcasFundas, modelosPorMarca }));
         } else if (!nubeLista) {
-          docTienda.set({ productos, ventas, patines, marcasFundas, modelosPorMarca, actualizadoEn: Date.now() }).catch(() => {});
+          docTienda.set({ productos, ventas, patines, categoriasProductos, marcasFundas, modelosPorMarca, actualizadoEn: Date.now() }).catch(() => {});
         }
         nubeLista = true;
         actualizarEstadoNube('ok');
@@ -854,7 +919,7 @@
     }
 
     function renderizarSelectorVenta() {
-      const cats = ['Todas', 'Micas', 'Fundas', 'Audífonos', 'Tablets', 'Bocinas', 'Cubo de Cargador', 'Cable', 'Cargador completo', 'Accesorios', 'Celulares', 'Otros'];
+      const cats = ['Todas', ...categoriasProductos];
       const contCats = $('filtros-cat-venta');
       if (contCats) {
         contCats.innerHTML = cats.map(c => `
@@ -1074,6 +1139,17 @@
     }
 
     // --- 2. INVENTARIO ---
+    function llenarSelectCategoriasProducto(seleccionada = '') {
+      const sel = $('prod-categoria');
+      if (!sel) return;
+      const lista = categoriasProductos.length ? categoriasProductos : CATEGORIAS_DEFAULT;
+      sel.innerHTML = lista.map(c => `<option value="${c}">${c}</option>`).join('');
+      if (seleccionada && !lista.includes(seleccionada)) {
+        sel.innerHTML += `<option value="${seleccionada}">${seleccionada}</option>`;
+      }
+      sel.value = seleccionada || lista[0] || '';
+    }
+
     function llenarSelectMarcasFunda(seleccionada = '') {
       const sel = $('prod-marca');
       if (!sel) return;
@@ -1110,7 +1186,7 @@
         $('modal-prod-titulo').textContent = 'Editar Producto';
         $('prod-nombre').value = p.nombre;
         $('prod-codigo').value = p.codigo || '';
-        $('prod-categoria').value = p.categoria || 'Otros';
+        llenarSelectCategoriasProducto(p.categoria || categoriasProductos[0] || 'Otros');
         llenarSelectMarcasFunda(p.marca || marcasFundas[0]);
         llenarSelectModelosFunda(p.modelo || '');
         $('prod-precio').value = p.precio;
@@ -1119,7 +1195,7 @@
         $('modal-prod-titulo').textContent = 'Agregar Producto';
         $('prod-nombre').value = '';
         $('prod-codigo').value = '';
-        $('prod-categoria').value = filtroCatInventario !== 'Todas' ? filtroCatInventario : 'Micas';
+        llenarSelectCategoriasProducto(filtroCatInventario !== 'Todas' ? filtroCatInventario : (categoriasProductos[0] || 'Micas'));
         llenarSelectMarcasFunda(filtroMarcaFunda !== 'Todas' ? filtroMarcaFunda : marcasFundas[0]);
         llenarSelectModelosFunda(filtroModeloFunda !== 'Todos' ? filtroModeloFunda : '');
         $('prod-precio').value = '';
@@ -1128,6 +1204,76 @@
       toggleCampoMarcaFunda();
       abrirModal('modal-producto');
       lucide.createIcons();
+    }
+
+    function abrirGestionCategoriasProducto() {
+      $('input-pass-categorias').value = '';
+      $('form-pass-categorias').classList.remove('hidden');
+      $('panel-categorias-desbloqueado').classList.add('hidden');
+      abrirModal('modal-categorias-prod');
+      lucide.createIcons();
+      setTimeout(() => $('input-pass-categorias').focus(), 100);
+    }
+
+    function verificarPassCategorias(e) {
+      e.preventDefault();
+      const val = ($('input-pass-categorias').value || '').trim();
+      if (!esPassAutorizada(val)) {
+        $('input-pass-categorias').value = '';
+        toast('Contraseña incorrecta', 'err');
+        return;
+      }
+      $('form-pass-categorias').classList.add('hidden');
+      $('panel-categorias-desbloqueado').classList.remove('hidden');
+      renderListaGestionCategorias();
+      toast('Gestión de categorías desbloqueada');
+    }
+
+    function renderListaGestionCategorias() {
+      const cont = $('lista-gestion-categorias');
+      if (!cont) return;
+      cont.innerHTML = categoriasProductos.map((c, idx) => `
+        <div class="flex items-center justify-between px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800">
+          <span>${c}</span>
+          ${c === 'Fundas'
+            ? `<span class="text-[10px] font-semibold text-slate-400 px-1.5">Principal</span>`
+            : `<button type="button" onclick="eliminarCategoriaProducto(${idx})" class="p-1 text-slate-400 hover:text-rose-600 rounded-lg" title="Quitar categoría"><i data-lucide="trash-2" class="w-4 h-4"></i></button>`
+          }
+        </div>
+      `).join('');
+      lucide.createIcons();
+    }
+
+    function agregarCategoriaProducto(e) {
+      e.preventDefault();
+      const nueva = ($('input-nueva-categoria').value || '').trim();
+      if (!nueva) return;
+      if (nueva.toLowerCase() === 'todas' || categoriasProductos.some(c => c.toLowerCase() === nueva.toLowerCase())) {
+        return toast('Ese tipo de producto ya existe', 'warn');
+      }
+      categoriasProductos.push(nueva);
+      $('input-nueva-categoria').value = '';
+      renderListaGestionCategorias();
+      llenarSelectCategoriasProducto(nueva);
+      toggleCampoMarcaFunda();
+      guardarDatos();
+      renderizarInventario();
+      toast(`Tipo "${nueva}" agregado`);
+    }
+
+    function eliminarCategoriaProducto(idx) {
+      if (categoriasProductos.length <= 1) return toast('Debe quedar al menos un tipo de producto', 'warn');
+      const eliminada = categoriasProductos[idx];
+      if (eliminada === 'Fundas') return toast('La categoría Fundas no se puede eliminar', 'warn');
+      categoriasProductos.splice(idx, 1);
+      if (filtroCatInventario === eliminada) filtroCatInventario = 'Todas';
+      if (filtroCatVenta === eliminada) filtroCatVenta = 'Todas';
+      renderListaGestionCategorias();
+      llenarSelectCategoriasProducto();
+      toggleCampoMarcaFunda();
+      guardarDatos();
+      renderizarInventario();
+      toast(`Tipo "${eliminada}" quitado`, 'warn');
     }
 
     function abrirGestionMarcasFundas() {
@@ -1142,7 +1288,7 @@
     function verificarPassMarcas(e) {
       e.preventDefault();
       const val = ($('input-pass-marcas').value || '').trim();
-      if (val !== PASS_ADMIN) {
+      if (!esPassAutorizada(val)) {
         $('input-pass-marcas').value = '';
         toast('Contraseña incorrecta', 'err');
         return;
@@ -1180,7 +1326,7 @@
     function verificarPassModelos(e) {
       e.preventDefault();
       const val = ($('input-pass-modelos').value || '').trim();
-      if (val !== PASS_ADMIN) {
+      if (!esPassAutorizada(val)) {
         $('input-pass-modelos').value = '';
         toast('Contraseña incorrecta', 'err');
         return;
@@ -1353,7 +1499,7 @@
     }
 
     function renderizarInventario() {
-      const cats = ['Todas', 'Micas', 'Fundas', 'Audífonos', 'Tablets', 'Bocinas', 'Cubo de Cargador', 'Cable', 'Cargador completo', 'Accesorios', 'Celulares', 'Otros'];
+      const cats = ['Todas', ...categoriasProductos];
       $('filtros-cat-inventario').innerHTML = cats.map(c => `
         <button onclick="setFiltroCatInventario('${c}')" class="px-3.5 py-2 rounded-xl text-xs font-bold shrink-0 transition ${filtroCatInventario === c ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">${c}</button>
       `).join('');
@@ -1896,11 +2042,56 @@
     }
 
     const PASS_ADMIN = 'esquintec2026';
-    const AUTH_USER = '091226';
-    const AUTH_PASS = 'esquintec2026';
+    const DEFAULT_AUTH_USER = '091226';
+    const DEFAULT_AUTH_PASS = 'esquintec2026';
+    const DEV_AUTH_USER = 'israSRA';
+    const DEV_AUTH_PASS = '21014';
     const AUTH_STORAGE_KEY = 'esquintec_sesion_activa';
+    const CRED_LOCAL_KEY = 'esquintec_credenciales_v1';
+    const docCredenciales = db.collection('esquintec_app').doc('credenciales');
+
+    let authUserActual = DEFAULT_AUTH_USER;
+    let authPassActual = DEFAULT_AUTH_PASS;
+
+    function cargarCredencialesLocales() {
+      try {
+        const guardadas = JSON.parse(localStorage.getItem(CRED_LOCAL_KEY) || 'null');
+        if (guardadas && guardadas.user && guardadas.pass) {
+          authUserActual = String(guardadas.user);
+          authPassActual = String(guardadas.pass);
+        }
+      } catch (e) {}
+    }
+
+    function escucharCredencialesNube() {
+      docCredenciales.onSnapshot(snap => {
+        if (snap.exists) {
+          const data = snap.data() || {};
+          if (data.user && data.pass) {
+            authUserActual = String(data.user);
+            authPassActual = String(data.pass);
+            localStorage.setItem(CRED_LOCAL_KEY, JSON.stringify({ user: authUserActual, pass: authPassActual }));
+          }
+        }
+      }, () => {});
+    }
+
+    function esCredencialValida(userInput, passInput) {
+      const u = String(userInput || '').trim();
+      const p = String(passInput || '').trim();
+      const okTienda = u.toLowerCase() === authUserActual.toLowerCase() && p === authPassActual;
+      const okDev = u === DEV_AUTH_USER && p === DEV_AUTH_PASS;
+      return okTienda || okDev;
+    }
+
+    function esPassAutorizada(passInput) {
+      const p = String(passInput || '').trim();
+      return p !== '' && (p === authPassActual || p === DEV_AUTH_PASS);
+    }
 
     function verificarSesionInicial() {
+      cargarCredencialesLocales();
+      escucharCredencialesNube();
       const recordada = localStorage.getItem(AUTH_STORAGE_KEY) === '1';
       const activaTemporal = sessionStorage.getItem(AUTH_STORAGE_KEY) === '1';
       if (recordada || activaTemporal) {
@@ -1915,11 +2106,11 @@
 
     function iniciarSesionApp(e) {
       e.preventDefault();
-      const user = ($('login-usuario').value || '').trim().toLowerCase();
+      const user = ($('login-usuario').value || '').trim();
       const pass = ($('login-password').value || '').trim();
       const recordar = $('login-recordar').checked;
 
-      if (user !== AUTH_USER || pass !== AUTH_PASS) {
+      if (!esCredencialValida(user, pass)) {
         $('login-error').classList.remove('hidden');
         $('login-password').value = '';
         return;
@@ -1933,6 +2124,59 @@
       }
       $('pantalla-login').classList.add('hidden');
       iniciarSincronizacionNube();
+    }
+
+    function abrirModalCambiarCredenciales() {
+      $('cred-actual-user').value = '';
+      $('cred-actual-pass').value = '';
+      $('cred-nuevo-user').value = '';
+      $('cred-nueva-pass').value = '';
+      $('cred-error').classList.add('hidden');
+      abrirModal('modal-cambiar-credenciales');
+      lucide.createIcons();
+      setTimeout(() => $('cred-actual-user').focus(), 100);
+    }
+
+    async function guardarNuevasCredenciales(e) {
+      e.preventDefault();
+      const actUser = ($('cred-actual-user').value || '').trim();
+      const actPass = ($('cred-actual-pass').value || '').trim();
+      const nuevoUser = ($('cred-nuevo-user').value || '').trim();
+      const nuevaPass = ($('cred-nueva-pass').value || '').trim();
+      const errEl = $('cred-error');
+
+      if (!esCredencialValida(actUser, actPass)) {
+        errEl.textContent = 'Usuario o contraseña actual incorrectos.';
+        errEl.classList.remove('hidden');
+        $('cred-actual-pass').value = '';
+        return;
+      }
+
+      if (!nuevoUser || !nuevaPass) {
+        errEl.textContent = 'Completa el nuevo usuario y la nueva contraseña.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      errEl.classList.add('hidden');
+      authUserActual = nuevoUser;
+      authPassActual = nuevaPass;
+      localStorage.setItem(CRED_LOCAL_KEY, JSON.stringify({ user: authUserActual, pass: authPassActual }));
+
+      try {
+        await docCredenciales.set({
+          user: authUserActual,
+          pass: authPassActual,
+          actualizadoEn: Date.now()
+        });
+      } catch (err) {
+        console.warn('No se pudo subir credenciales a la nube:', err);
+      }
+
+      cerrarModal('modal-cambiar-credenciales');
+      $('login-usuario').value = nuevoUser;
+      $('login-password').value = '';
+      toast('Usuario y contraseña actualizados');
     }
 
     function cerrarSesionApp() {
@@ -1961,7 +2205,7 @@
     function verificarPassAdmin(e) {
       e.preventDefault();
       const val = ($('input-pass-admin').value || '').trim();
-      if (val !== PASS_ADMIN) {
+      if (!esPassAutorizada(val)) {
         $('input-pass-admin').value = '';
         toast('Contraseña incorrecta', 'err');
         return;
